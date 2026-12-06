@@ -1,0 +1,63 @@
+# Supabase CLI configuration for local development and `supabase config push`.
+# Production auth URLs are set in the dashboard (Authentication → URL Configuration).
+project_id = "kurova-ai"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = [
+  "http://localhost:5173/skilltwin/auth/callback",
+  "http://localhost:5173/skilltwin/reset-password",
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+max_frequency = "60s"
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+deno_version = 2
+
+# Functions verify the caller's session themselves (supabase.auth.getUser),
+# which works with both legacy JWT keys and the newer publishable keys.
+[functions.career-assessment]
+verify_jwt = false
+
+[functions.career-simulation]
+verify_jwt = false
+
+[functions.generate-roadmap]
+verify_jwt = false
+
+[functions.career-assistant]
+verify_jwt = false
+
+[functions.analyze-resume]
+verify_jwt = false

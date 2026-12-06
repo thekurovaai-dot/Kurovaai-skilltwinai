@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-*
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+coverage
+supabase/.branches
+supabase/.temp
+supabase/functions/.env
+.vscode/*
+!.vscode/extensions.json
+e2e-screenshots
