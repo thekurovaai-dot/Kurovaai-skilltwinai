@@ -297,6 +297,12 @@ async function main() {
   check('role changes are audited', audit.length === 1 && audit[0].metadata.to === 'admin');
   const adminRead = await as('authenticated', userB, () => db.query('select count(*)::int as n from contact_messages'));
   check('admins can read contact messages', adminRead.rows[0].n === 1);
+  const rpcIsAdmin = await fails('anon', null, 'select public.is_admin()');
+  check('is_admin is not exposed in the public API schema', !!rpcIsAdmin);
+  const anonPrivate = await fails('anon', null, 'select private.is_admin()');
+  check('anonymous users cannot call private.is_admin', !!anonPrivate);
+  const fkIdx = (await db.query(`select count(*)::int as n from pg_indexes where schemaname = 'public' and indexname in ('admin_audit_logs_actor_idx','contact_messages_user_idx','learning_roadmaps_occupation_idx','profiles_country_idx')`)).rows[0].n;
+  check('foreign-key indexes exist', fkIdx === 4);
 
   await db.end();
 }

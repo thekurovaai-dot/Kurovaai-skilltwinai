@@ -371,7 +371,6 @@ export type Database = {
       occupation_readiness: { Args: { p_occupation_id: string }; Returns: ReadinessBreakdownRow[] };
       occupation_readiness_scores: { Args: { p_occupation_ids: string[] }; Returns: ReadinessScoreRow[] };
       complete_onboarding: { Args: { p_payload: Json }; Returns: undefined };
-      is_admin: { Args: Record<string, never>; Returns: boolean };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
