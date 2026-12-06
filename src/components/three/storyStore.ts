@@ -46,3 +46,24 @@ export const STAGES: StagePose[] = [
   // contact + footer: settles low
   { position: [0, -1.2, -6], mobilePosition: [0, -0.5, -7], scale: 0.5, spread: 1, intensity: 0.3 },
 ];
+
+/**
+ * The About experience has its own WebGL stage. While it fills the screen the
+ * homepage core is hidden behind it, so it pauses rendering to save the GPU.
+ */
+const pauseListeners = new Set<(paused: boolean) => void>();
+let corePaused = false;
+
+export function setCorePaused(paused: boolean) {
+  if (paused === corePaused) return;
+  corePaused = paused;
+  pauseListeners.forEach((listener) => listener(paused));
+}
+
+export function onCorePausedChange(listener: (paused: boolean) => void) {
+  pauseListeners.add(listener);
+  listener(corePaused);
+  return () => {
+    pauseListeners.delete(listener);
+  };
+}

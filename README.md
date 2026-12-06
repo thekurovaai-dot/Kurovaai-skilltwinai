@@ -106,6 +106,20 @@ Browser (React SPA)
                           └─ write results back with the user's client
 ```
 
+### The About experience
+
+`src/components/about/` is the homepage's cinematic About section. A pinned WebGL stage (React Three Fiber) sits under six scroll-driven scenes: the intelligence, the connection, the innovation, our vision, our ecosystem and our team. Scene anchors are `#about`, `#connection`, `#innovation`, `#vision`, `#ecosystem` and `#team`.
+
+- `formations.ts` builds the six particle shapes once, deterministically: a folded brain, a neural network, an intelligence engine, linked systems, the Kurova mark linked to SkillTwin AI, and three interlocked rings. Every shape uses the same particle count, so particle *n* morphs between them.
+- `shaders.ts` draws the particles as instanced triangles and handles morphing, mid-morph scatter, depth of field, rim light, flowing light pulses and pointer repulsion on the GPU.
+- `AboutCanvas.tsx` holds the camera and composition keyframes (`scenes.ts`), floating wireframe solids and the dust field. It loads lazily, renders only while the section is on screen, and lowers particle count and resolution on slow devices.
+- `AboutExperience.tsx` maps scroll position to scenes, animates the typography with GSAP, and provides the scene rail, ecosystem labels and team cards.
+- Reduced-motion visitors get static scenes with crossfades. Without WebGL, or if the 3D stage fails, a static backdrop is shown and all text remains.
+
+### Brand
+
+The official logo is traced to vectors in `src/components/brand/logoPaths.ts` and rendered by `src/components/layout/Logo.tsx` (`Logo`, `LogoMark`, `Wordmark`, `LogoStacked`). On the dark site the navy chevron is reversed to a light tone (`tone="dark"`); `tone="light"` reproduces the original colours. The favicon switches the chevron colour with the browser's light or dark theme.
+
 ### Edge Functions
 
 | Function | What it does | Stores to |

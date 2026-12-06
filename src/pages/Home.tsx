@@ -3,14 +3,12 @@ import { CoreStage } from '@/components/three/CoreStage';
 import { useScrollStory } from '@/hooks/useScrollStory';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { Hero } from '@/components/sections/Hero';
-import { About } from '@/components/sections/About';
 import { Products } from '@/components/sections/Products';
 import { SkillTwinShowcase } from '@/components/sections/SkillTwinShowcase';
 import { Solutions } from '@/components/sections/Solutions';
 import { Technology } from '@/components/sections/Technology';
-import { Vision } from '@/components/sections/Vision';
-import { Team } from '@/components/sections/Team';
 import { Contact } from '@/components/sections/Contact';
+import { AboutExperience } from '@/components/about/AboutExperience';
 
 export default function Home() {
   const root = useRef<HTMLDivElement>(null);
@@ -26,13 +24,11 @@ export default function Home() {
       <CoreStage />
       <div ref={root} className="relative">
         <Hero />
-        <About />
+        <AboutExperience />
         <Products />
         <SkillTwinShowcase />
         <Solutions />
         <Technology />
-        <Vision />
-        <Team />
         <Contact />
       </div>
     </>

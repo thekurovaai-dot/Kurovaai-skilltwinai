@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { hasWebGL } from '@/lib/webgl';
 import { useMediaQuery, useReducedMotion } from '@/hooks/useReducedMotion';
+import { StageBoundary } from '@/components/about/StageBoundary';
 import { CoreFallback } from './CoreFallback';
-import { storyStore } from './storyStore';
+import { onCorePausedChange, storyStore } from './storyStore';
 
 const CoreCanvas = lazy(() => import('./CoreCanvas'));
 
@@ -22,6 +23,9 @@ export function CoreStage() {
   const reduced = useReducedMotion();
   const compact = useMediaQuery('(max-width: 767px)');
   const [webgl, setWebgl] = useState<boolean | null>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => onCorePausedChange(setPaused), []);
 
   useEffect(() => {
     setWebgl(forceWebGL() || hasWebGL());
@@ -44,16 +48,21 @@ export function CoreStage() {
   );
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
+    <div
+      className={`pointer-events-none fixed inset-0 z-0 transition-opacity duration-700 ${paused ? 'opacity-0' : 'opacity-100'}`}
+      aria-hidden
+    >
       {/* Ambient light pools that sit behind the core in both modes */}
       <div className="absolute -right-[10vw] top-[8vh] h-[70vh] w-[60vw] rounded-full bg-[radial-gradient(closest-side,rgb(167_139_250/0.12),transparent)]" />
       <div className="absolute -left-[15vw] bottom-[-20vh] h-[70vh] w-[60vw] rounded-full bg-[radial-gradient(closest-side,rgb(242_166_90/0.07),transparent)]" />
 
       {webgl === false && fallback}
       {webgl && (
-        <Suspense fallback={fallback}>
-          <CoreCanvas still={reduced} compact={compact} />
-        </Suspense>
+        <StageBoundary fallback={fallback}>
+          <Suspense fallback={fallback}>
+            <CoreCanvas still={reduced} compact={compact} paused={paused} />
+          </Suspense>
+        </StageBoundary>
       )}
     </div>
   );
