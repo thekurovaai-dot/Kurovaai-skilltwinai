@@ -1,0 +1,168 @@
+import { Link } from 'react-router';
+import { Database, FileLock2, KeyRound, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { products } from '@/lib/site';
+import { LinkButton } from '@/components/ui/Button';
+import { CoreFallback } from '@/components/three/CoreFallback';
+import { FeatureGlyph } from '@/components/sections/FeatureGlyph';
+
+const skilltwin = products.find((p) => p.slug === 'skilltwin')!;
+
+// Anchor ids used by links elsewhere on the site
+const anchors = ['assessment', 'skills', 'simulator', 'roadmaps', 'assistant', 'resume', 'gaps', 'progress'];
+
+const groups = [
+  {
+    title: 'Understand where you stand',
+    body: 'SkillTwin starts with you: your education, the skills you have and how well you know them, and what you want next.',
+    features: [0, 1, 6],
+  },
+  {
+    title: 'Choose where to go',
+    body: 'Compare paths with real skill requirements instead of job-title guesswork.',
+    features: [2],
+  },
+  {
+    title: 'Get there, step by step',
+    body: 'A plan sized to your week, an assistant that knows it, and progress you can see.',
+    features: [3, 4, 7],
+  },
+  {
+    title: 'Present yourself well',
+    body: 'Your résumé, read the way a careful reviewer would.',
+    features: [5],
+  },
+];
+
+const limits = [
+  { label: 'AI career assessments', value: '5 a day' },
+  { label: 'Career simulator insights', value: '20 a day' },
+  { label: 'Learning roadmaps generated', value: '5 a day' },
+  { label: 'Assistant messages', value: '60 a day' },
+  { label: 'Résumé analyses', value: '5 a day' },
+];
+
+export default function SkillTwinLanding() {
+  const { user } = useAuth();
+  usePageMeta({
+    title: 'SkillTwin AI — Your AI-powered career operating system',
+    description: skilltwin.description,
+  });
+
+  return (
+    <>
+      <section className="relative overflow-hidden pb-24 pt-36 md:pb-32 md:pt-44">
+        <CoreFallback className="pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] opacity-50 md:right-[4vw] md:top-24 md:opacity-80" />
+        <div className="container-k relative">
+          <p className="text-sm text-fog">
+            <Link to="/#products" className="hover:text-ink">
+              Kurova AI products
+            </Link>
+          </p>
+          <h1 className="mt-5 max-w-4xl font-display text-[clamp(3rem,9vw,7rem)] font-semibold leading-[0.92] tracking-[-0.045em]">
+            SkillTwin AI
+          </h1>
+          <p className="mt-5 max-w-2xl font-display text-[clamp(1.4rem,2.6vw,2rem)] leading-tight text-lumen-soft">{skilltwin.positioning}</p>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">{skilltwin.description}</p>
+          <div className="mt-10 flex flex-wrap gap-3">
+            {user ? (
+              <LinkButton to="/app" size="lg">
+                Open your dashboard
+              </LinkButton>
+            ) : (
+              <>
+                <LinkButton to="/skilltwin/signup" size="lg">
+                  Create a free account
+                </LinkButton>
+                <LinkButton to="/skilltwin/signin" size="lg" variant="secondary">
+                  Sign in
+                </LinkButton>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative border-t border-line py-24 md:py-32" aria-label="Features">
+        <div className="container-k space-y-24 md:space-y-32">
+          {groups.map((g) => (
+            <div key={g.title} className="grid gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <h2 className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl lg:sticky lg:top-28">{g.title}</h2>
+                <p className="mt-4 max-w-sm leading-relaxed text-fog">{g.body}</p>
+              </div>
+              <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:col-span-8">
+                {g.features.map((i) => {
+                  const f = skilltwin.features[i]!;
+                  return (
+                    <article
+                      key={f.title}
+                      id={anchors[i]}
+                      className={`scroll-mt-28 bg-void p-7 md:p-8 ${g.features.length === 1 ? 'sm:col-span-2' : ''} ${g.features.length === 3 && i === g.features[2] ? 'sm:col-span-2' : ''}`}
+                    >
+                      <FeatureGlyph index={i} className="h-20 w-full max-w-44" />
+                      <h3 className="mt-6 font-display text-xl font-medium">{f.title}</h3>
+                      <p className="mt-2 max-w-prose leading-relaxed text-fog">{f.detail}</p>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-t border-line py-24 md:py-32">
+        <div className="container-k grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <h2 className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Free to use</h2>
+            <p className="mt-4 max-w-md leading-relaxed text-fog">
+              Every SkillTwin AI feature is included on the Free plan. AI features have daily limits that reset at midnight UTC; your
+              current usage is always visible in the app.
+            </p>
+          </div>
+          <dl className="divide-y divide-line rounded-lg border border-line lg:col-span-6 lg:col-start-7">
+            {limits.map((l) => (
+              <div key={l.label} className="flex items-baseline justify-between gap-6 px-6 py-4">
+                <dt className="text-fog">{l.label}</dt>
+                <dd className="font-display text-lg text-ink">{l.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="border-t border-line py-24 md:py-32">
+        <div className="container-k">
+          <h2 className="max-w-2xl font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Your career data stays yours</h2>
+          <ul className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { Icon: ShieldCheck, title: 'Isolated by design', body: 'Row-level security means your account can read only your own records.' },
+              { Icon: FileLock2, title: 'Private résumé storage', body: 'Files live in a private bucket, in a folder only you can access.' },
+              { Icon: KeyRound, title: 'No keys in the browser', body: 'AI calls run on our servers. Provider keys never reach your device.' },
+              { Icon: Database, title: 'Delete when you want', body: 'Remove résumés, conversations and skills from the app at any time.' },
+            ].map(({ Icon, title, body }) => (
+              <li key={title}>
+                <Icon className="size-5 text-lumen" aria-hidden />
+                <h3 className="mt-4 font-display text-lg font-medium">{title}</h3>
+                <p className="mt-2 leading-relaxed text-fog">{body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="border-t border-line py-24 md:py-32">
+        <div className="container-k flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
+          <h2 className="max-w-2xl font-display text-[clamp(2rem,5vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+            Build your twin in five minutes.
+          </h2>
+          <LinkButton to={user ? '/app' : '/skilltwin/signup'} size="lg">
+            {user ? 'Open your dashboard' : 'Create a free account'}
+          </LinkButton>
+        </div>
+      </section>
+    </>
+  );
+}
