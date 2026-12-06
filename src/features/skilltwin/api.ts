@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionRegion, FunctionsHttpError } from '@supabase/supabase-js';
+import { env } from '@/lib/env';
 import { db } from '@/lib/supabase';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type {
@@ -45,7 +46,8 @@ export class ApiError extends Error {
 }
 
 export async function callFunction<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await db().functions.invoke(name, { body });
+  const region = env.functionsRegion ? (env.functionsRegion as FunctionRegion) : undefined;
+  const { data, error } = await db().functions.invoke(name, { body, ...(region ? { region } : {}) });
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const res = error.context as Response;

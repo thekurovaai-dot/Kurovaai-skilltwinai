@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string;
   readonly VITE_SUPABASE_ANON_KEY?: string;
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  readonly VITE_SUPABASE_FUNCTIONS_REGION?: string;
   readonly VITE_SITE_URL?: string;
   readonly VITE_ROUTER_MODE?: string;
   readonly VITE_CONTACT_EMAIL?: string;

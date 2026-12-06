@@ -16,11 +16,11 @@ The Kurova AI company website and **SkillTwin AI**, an AI-powered career operati
 
 ```bash
 npm install
-cp .env.example .env.local      # add your Supabase URL and anon/publishable key
+cp .env.example .env.local      # add your Supabase URL and publishable key
 npm run dev                     # http://localhost:5173
 ```
 
-The marketing site works with no configuration. SkillTwin screens show a clear "needs its backend" message until `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set.
+The marketing site works with no configuration. SkillTwin screens show a clear "needs its backend" message until `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are set.
 
 ## Set up Supabase
 
@@ -58,7 +58,7 @@ To make someone an admin, so they can read contact-form messages and audit logs,
 `netlify.toml` already sets the build, SPA redirects, security headers (including a CSP that allows `*.supabase.co`) and asset caching.
 
 1. Connect the repository in Netlify.
-2. Add environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_SITE_URL` (your domain, used for canonical links, `sitemap.xml` and the social image). Optionally add `VITE_CONTACT_EMAIL` and `VITE_SOCIAL_LINKEDIN`, `VITE_SOCIAL_X`, `VITE_SOCIAL_GITHUB`, `VITE_SOCIAL_INSTAGRAM`. Footer links appear only for the values you set.
+2. Add environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_FUNCTIONS_REGION` (your project region, e.g. `ap-south-1`) and `VITE_SITE_URL` (your domain, used for canonical links, `sitemap.xml` and the social image). Optionally add `VITE_CONTACT_EMAIL` and `VITE_SOCIAL_LINKEDIN`, `VITE_SOCIAL_X`, `VITE_SOCIAL_GITHUB`, `VITE_SOCIAL_INSTAGRAM`. Footer links appear only for the values you set.
 3. Add your custom domain in Netlify, then use it as the Supabase Site URL.
 
 Never put `OPENAI_API_KEY` or the Supabase service-role key in Netlify or any `VITE_` variable.
@@ -72,7 +72,8 @@ Never put `OPENAI_API_KEY` or the Supabase service-role key in Netlify or any `V
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | Yes, for SkillTwin | Project URL from Supabase → Project Settings → API |
-| `VITE_SUPABASE_ANON_KEY` | Yes, for SkillTwin | The anon key or publishable key (`sb_publishable_…`). Never the service-role or secret key. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes, for SkillTwin | The publishable key (`sb_publishable_…`). Never the secret or service-role key. `VITE_SUPABASE_ANON_KEY` (legacy anon key) is still accepted. |
+| `VITE_SUPABASE_FUNCTIONS_REGION` | Recommended | Runs Edge Functions in the database's region, e.g. `ap-south-1` for Mumbai |
 | `VITE_SITE_URL` | Recommended | Your domain. Used for canonical links, `sitemap.xml`, `robots.txt` and the social image URL. |
 | `VITE_CONTACT_EMAIL` | Optional | Shown in the footer and contact section when set |
 | `VITE_SOCIAL_LINKEDIN`, `VITE_SOCIAL_X`, `VITE_SOCIAL_GITHUB`, `VITE_SOCIAL_INSTAGRAM` | Optional | Footer social links; each one appears only when set |
@@ -86,7 +87,7 @@ Never put `OPENAI_API_KEY` or the Supabase service-role key in Netlify or any `V
 | `OPENAI_REASONING_EFFORT` | Optional | `low` (default), `medium` or `high` |
 | `ALLOWED_ORIGINS` | Optional | Comma-separated CORS allow-list, e.g. `https://kurova.ai`. Defaults to `*`. |
 
-Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions automatically.
+Supabase injects `SUPABASE_URL` and the API keys into Edge Functions automatically: `SUPABASE_PUBLISHABLE_KEYS` and `SUPABASE_SECRET_KEYS` on new projects, or the legacy `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. The functions read the new keys first and fall back to the legacy ones.
 
 ---
 

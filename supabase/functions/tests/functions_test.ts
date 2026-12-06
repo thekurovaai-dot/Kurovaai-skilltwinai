@@ -18,6 +18,7 @@ async function assertRejects<E = Error>(fn: () => Promise<unknown>, ErrorClass?:
 import { extractResumeText, normalizeText } from '../_shared/resume-text.ts';
 import { generateStructured, runWithTools } from '../_shared/openai.ts';
 import { HttpError } from '../_shared/http.ts';
+import { apiKey } from '../_shared/supabase.ts';
 import { assessmentSchema, resumeSchema, roadmapSchema, simulationSchema } from '../_shared/schemas.ts';
 
 const fixture = (name: string) => Deno.readFile(new URL(`./fixtures/${name}`, import.meta.url));
@@ -192,4 +193,32 @@ Deno.test('provider errors map to helpful codes', async () => {
     HttpError,
   );
   assertEquals(refusal.code, 'ai_refused');
+});
+
+// ---------------------------------------------------------------------------
+// Supabase API key resolution (new JSON dictionaries vs legacy variables)
+// ---------------------------------------------------------------------------
+
+const fakeEnv = (vars: Record<string, string>) => (name: string) => vars[name];
+
+Deno.test('prefers the new publishable/secret key dictionaries', () => {
+  const env = fakeEnv({
+    SUPABASE_PUBLISHABLE_KEYS: JSON.stringify({ default: 'sb_publishable_new' }),
+    SUPABASE_SECRET_KEYS: JSON.stringify({ default: 'sb_secret_new' }),
+    SUPABASE_ANON_KEY: 'legacy-anon',
+    SUPABASE_SERVICE_ROLE_KEY: 'legacy-service',
+  });
+  assertEquals(apiKey('publishable', env), 'sb_publishable_new');
+  assertEquals(apiKey('secret', env), 'sb_secret_new');
+});
+
+Deno.test('falls back to legacy keys and to the first named key', () => {
+  assertEquals(apiKey('publishable', fakeEnv({ SUPABASE_ANON_KEY: 'legacy-anon' })), 'legacy-anon');
+  assertEquals(apiKey('secret', fakeEnv({ SUPABASE_SECRET_KEYS: JSON.stringify({ backend: 'sb_secret_b' }) })), 'sb_secret_b');
+  assertEquals(apiKey('secret', fakeEnv({ SUPABASE_SECRET_KEYS: 'not json', SUPABASE_SERVICE_ROLE_KEY: 'legacy' })), 'legacy');
+});
+
+Deno.test('missing keys produce a configuration error', async () => {
+  const err = await assertRejects(async () => apiKey('secret', fakeEnv({})), HttpError);
+  assertEquals(err.code, 'server_misconfigured');
 });
