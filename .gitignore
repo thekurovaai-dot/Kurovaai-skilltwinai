@@ -14,3 +14,4 @@ supabase/functions/.env
 .vscode/*
 !.vscode/extensions.json
 e2e-screenshots
+.netlify
