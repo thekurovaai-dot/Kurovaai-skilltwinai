@@ -222,3 +222,23 @@ Deno.test('missing keys produce a configuration error', async () => {
   const err = await assertRejects(async () => apiKey('secret', fakeEnv({})), HttpError);
   assertEquals(err.code, 'server_misconfigured');
 });
+
+Deno.test('CORS allows the x-region header that supabase-js adds for a pinned region', async () => {
+  const { corsHeaders } = await import('../_shared/http.ts');
+  const preflight = new Request('https://example.test/functions/v1/x', {
+    method: 'OPTIONS',
+    headers: {
+      origin: 'https://deploy-preview-1--kurova-ai.netlify.app',
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'apikey,authorization,content-type,x-client-info,x-region',
+    },
+  });
+  const allowed = corsHeaders(preflight)['Access-Control-Allow-Headers']!.toLowerCase();
+  for (const h of ['apikey', 'authorization', 'content-type', 'x-client-info', 'x-region']) assert(allowed.includes(h), h);
+  // Without a preflight list, the defaults still include x-region.
+  const plain = corsHeaders(new Request('https://example.test/'))['Access-Control-Allow-Headers']!;
+  assert(plain.includes('x-region'));
+  // Malformed header lists are not echoed back.
+  const odd = new Request('https://example.test/', { headers: { 'access-control-request-headers': 'x-a;<script>' } });
+  assertEquals(corsHeaders(odd)['Access-Control-Allow-Headers'], plain);
+});
