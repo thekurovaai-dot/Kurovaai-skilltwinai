@@ -1,66 +1,114 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { team } from '@/lib/site';
-import { initials } from '@/lib/utils';
-import { LogoMark } from '@/components/layout/Logo';
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { team } from "@/lib/site";
+import { initials } from "@/lib/utils";
+import { LogoMark } from "@/components/layout/Logo";
 
 const HUES = [
-  { glow: 'rgb(45 212 191 / 0.22)', ring: 'from-teal-300/70 via-white/10 to-violet-400/50' },
-  { glow: 'rgb(167 139 250 / 0.24)', ring: 'from-violet-300/70 via-white/10 to-cyan-300/50' },
-  { glow: 'rgb(34 211 238 / 0.22)', ring: 'from-cyan-300/70 via-white/10 to-emerald-300/50' },
+  {
+    glow: "rgb(45 212 191 / 0.22)",
+    ring: "from-teal-300/70 via-white/10 to-violet-400/50",
+  },
+  {
+    glow: "rgb(167 139 250 / 0.24)",
+    ring: "from-violet-300/70 via-white/10 to-cyan-300/50",
+  },
+  {
+    glow: "rgb(34 211 238 / 0.22)",
+    ring: "from-cyan-300/70 via-white/10 to-emerald-300/50",
+  },
 ];
 
-function ProfileCard({ name, role, index }: { name: string; role: string; index: number }) {
+function ProfileCard({
+  name,
+  role,
+  index,
+  photo,
+}: {
+  name: string;
+  role: string;
+  index: number;
+  photo?: string;
+}) {
   const card = useRef<HTMLDivElement>(null);
   const hue = HUES[index % HUES.length]!;
 
   // Tilt toward the pointer and move a soft light with it.
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const el = card.current;
-    if (!el || e.pointerType === 'touch') return;
+    if (!el || e.pointerType === "touch") return;
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty('--rx', `${(x - 0.5) * 10}deg`);
-    el.style.setProperty('--ry', `${(0.5 - y) * 10}deg`);
-    el.style.setProperty('--mx', `${x * 100}%`);
-    el.style.setProperty('--my', `${y * 100}%`);
+    el.style.setProperty("--rx", `${(x - 0.5) * 10}deg`);
+    el.style.setProperty("--ry", `${(0.5 - y) * 10}deg`);
+    el.style.setProperty("--mx", `${x * 100}%`);
+    el.style.setProperty("--my", `${y * 100}%`);
   };
   const onLeave = () => {
     const el = card.current;
     if (!el) return;
-    el.style.setProperty('--rx', '0deg');
-    el.style.setProperty('--ry', '0deg');
+    el.style.setProperty("--rx", "0deg");
+    el.style.setProperty("--ry", "0deg");
   };
 
   return (
-    <div className="[perspective:1100px]" onPointerMove={onMove} onPointerLeave={onLeave}>
+    <div
+      className="[perspective:1100px]"
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+    >
       <div
         ref={card}
         className="relative rounded-[22px] p-px transition-transform duration-500 ease-out [transform:rotateX(var(--ry,0deg))_rotateY(var(--rx,0deg))] [transform-style:preserve-3d] motion-reduce:transition-none"
       >
-        <div className={`absolute inset-0 rounded-[22px] bg-gradient-to-br opacity-70 ${hue.ring}`} aria-hidden />
+        <div
+          className={`absolute inset-0 rounded-[22px] bg-gradient-to-br opacity-70 ${hue.ring}`}
+          aria-hidden
+        />
         <article className="relative flex aspect-[4/5] flex-col overflow-hidden rounded-[21px] bg-[#05070a]/72 backdrop-blur-xl">
           <div
             className="absolute inset-0"
-            style={{ background: `radial-gradient(circle at var(--mx,50%) var(--my,30%), ${hue.glow}, transparent 62%)` }}
+            style={{
+              background: `radial-gradient(circle at var(--mx,50%) var(--my,30%), ${hue.glow}, transparent 62%)`,
+            }}
             aria-hidden
           />
           <div
             className="absolute inset-0 opacity-[0.22] [background-image:linear-gradient(rgb(255_255_255/0.07)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(circle_at_50%_40%,black,transparent_75%)]"
             aria-hidden
           />
+          {photo && (
+            <picture className="absolute inset-0" aria-hidden>
+              <source srcSet={`${photo}.webp`} type="image/webp" />
+              <img
+                src={`${photo}.jpg`}
+                alt=""
+                width={800}
+                height={1000}
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover object-[50%_18%] [filter:saturate(0.9)_contrast(1.05)]"
+              />
+              {/* Grade the photo into the card: darken toward the name plate */}
+              <span className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent via-50% to-[#05070a]/95" />
+            </picture>
+          )}
           <LogoMark className="absolute right-5 top-5 h-5 opacity-80" />
           <div className="relative flex flex-1 items-center justify-center [transform:translateZ(40px)]">
-            <span
-              className="bg-gradient-to-b from-white via-white/85 to-white/20 bg-clip-text font-display text-[clamp(4.5rem,9vw,7.25rem)] font-medium leading-none tracking-[-0.005em] text-transparent"
-              aria-hidden
-            >
-              {initials(name)}
-            </span>
+            {!photo && (
+              <span
+                className="bg-gradient-to-b from-white via-white/85 to-white/20 bg-clip-text font-display text-[clamp(4.5rem,9vw,7.25rem)] font-medium leading-none tracking-[-0.005em] text-transparent"
+                aria-hidden
+              >
+                {initials(name)}
+              </span>
+            )}
           </div>
           <div className="relative border-t border-white/10 px-6 pb-6 pt-5">
-            <h3 className="font-display text-[1.45rem] font-medium leading-tight tracking-[-0.02em] text-ink">{name}</h3>
+            <h3 className="font-display text-[1.45rem] font-medium leading-tight tracking-[-0.02em] text-ink">
+              {name}
+            </h3>
             <p className="mt-1 text-sm text-teal-200/85">{role}</p>
           </div>
         </article>
@@ -82,8 +130,8 @@ export function TeamShowcase() {
       if (!card) return;
       setIndex(Math.round(el.scrollLeft / (card.offsetWidth + 16)));
     };
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
   const go = (dir: 1 | -1) => {
@@ -91,7 +139,7 @@ export function TeamShowcase() {
     const card = el?.firstElementChild as HTMLElement | null;
     if (!el || !card) return;
     const next = Math.max(0, Math.min(team.length - 1, index + dir));
-    el.scrollTo({ left: next * (card.offsetWidth + 16), behavior: 'smooth' });
+    el.scrollTo({ left: next * (card.offsetWidth + 16), behavior: "smooth" });
   };
 
   return (
@@ -102,8 +150,17 @@ export function TeamShowcase() {
         aria-label="Kurova AI leadership"
       >
         {team.map((p, i) => (
-          <li key={p.name} data-team-card className="w-[78%] shrink-0 snap-center md:w-auto">
-            <ProfileCard name={p.name} role={p.role} index={i} />
+          <li
+            key={p.name}
+            data-team-card
+            className="w-[78%] shrink-0 snap-center md:w-auto"
+          >
+            <ProfileCard
+              name={p.name}
+              role={p.role}
+              index={i}
+              photo={"photo" in p ? p.photo : undefined}
+            />
           </li>
         ))}
       </ul>

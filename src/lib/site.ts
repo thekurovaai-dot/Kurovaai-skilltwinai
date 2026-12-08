@@ -97,7 +97,7 @@ export const products: Product[] = [
 ];
 
 export const team = [
-  { name: 'Harshovardhan Bhardwaj', role: 'Founder & CEO' },
+  { name: 'Harshovardhan Bhardwaj', role: 'Founder & CEO', photo: '/team/harshovardhan-bhardwaj' },
   { name: 'Madhav Sharma', role: 'CPO' },
   { name: 'Rajat Shandilya', role: 'CTO' },
 ] as const;
