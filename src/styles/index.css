@@ -241,3 +241,19 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Film stock: grain shifts a few times a second, like projected film */
+@keyframes film-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4%, 3%, 0); }
+  40% { transform: translate3d(3%, -5%, 0); }
+  60% { transform: translate3d(-6%, -2%, 0); }
+  80% { transform: translate3d(5%, 4%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.film-grain {
+  animation: film-grain 0.9s steps(5) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-grain { animation: none; }
+}

@@ -40,7 +40,7 @@ export function SkillTwinShowcase() {
               It keeps a living model of what you can do, compares it with what careers need, and plans the distance between them.
             </p>
 
-            <figure data-reveal data-parallax="0.08" className="mt-10 rounded-lg border border-line bg-surface/80 p-6 backdrop-blur-md">
+            <figure data-reveal data-wipe data-parallax="0.08" className="mt-10 rounded-lg border border-line bg-surface/80 p-6 backdrop-blur-md">
               <figcaption className="flex items-baseline justify-between gap-4">
                 <span className="font-display text-base font-medium">Skill gap for Data Analyst</span>
                 <span className="text-xs text-mist">Illustration</span>

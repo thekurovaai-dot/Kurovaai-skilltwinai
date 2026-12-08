@@ -78,7 +78,7 @@ export function Contact() {
           )}
         </div>
 
-        <div data-reveal className="lg:col-span-6 lg:col-start-7">
+        <div data-reveal data-wipe className="lg:col-span-6 lg:col-start-7">
           {sentTo ? (
             <div className="rounded-lg border border-success/25 bg-success/[0.06] p-8">
               <CircleCheck className="size-6 text-success" aria-hidden />

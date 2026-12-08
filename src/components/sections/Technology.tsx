@@ -54,7 +54,7 @@ export function Technology() {
         </div>
 
         {/* Desktop: interactive node graph */}
-        <div data-reveal className="mt-14 hidden items-center gap-12 lg:grid lg:grid-cols-12">
+        <div data-reveal data-wipe className="mt-14 hidden items-center gap-12 lg:grid lg:grid-cols-12">
           <svg viewBox="-150 0 900 520" className="w-full lg:col-span-7" role="group" aria-label="Kurova technology disciplines">
             <defs>
               <radialGradient id="tech-core" cx="50%" cy="50%" r="50%">

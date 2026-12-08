@@ -43,6 +43,7 @@ function ProductShowcase({ product }: { product: (typeof products)[number] }) {
   return (
     <article
       data-reveal
+      data-wipe
       className="relative overflow-hidden rounded-xl border border-line bg-surface/70 backdrop-blur-md"
       aria-labelledby={`${panelId}-title`}
     >
