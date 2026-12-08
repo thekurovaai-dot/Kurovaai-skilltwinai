@@ -35,7 +35,7 @@ export default function Billing() {
       toast({
         tone: 'success',
         title: r.status === 'trialing' ? 'Your free trial has started' : 'Your plan is active',
-        body: 'The new daily limits apply right away.',
+        body: r.status === 'trialing' ? 'During the trial you get a quarter of the plan’s monthly credits.' : 'Your new monthly credits apply right away.',
       });
     } catch (e) {
       if (!(e instanceof CheckoutDismissed)) toast({ tone: 'error', title: 'The plan was not started', body: errorMessage(e) });
@@ -61,7 +61,7 @@ export default function Billing() {
       toast({
         tone: 'success',
         title: r.at_period_end ? 'Your plan will end at the end of this billing period' : 'Your trial has been cancelled',
-        body: r.at_period_end ? 'You keep the higher limits until then. You will not be charged again.' : 'You will not be charged. You are back on Free.',
+        body: r.at_period_end ? 'You keep the higher credits until then. You will not be charged again.' : 'You will not be charged. You are back on Free.',
       });
     } catch (e) {
       toast({ tone: 'error', title: 'Could not cancel', body: errorMessage(e) });
@@ -70,7 +70,7 @@ export default function Billing() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Plan & billing" description="Choose the daily AI limits that fit how much you use SkillTwin. Every plan includes every feature." />
+      <PageHeader title="Plan & billing" description="Choose the monthly AI credits that fit how much you use SkillTwin. Every plan includes every feature." />
 
       <Panel title="Your plan">
         {billing.isPending ? (
@@ -88,13 +88,13 @@ export default function Billing() {
               </p>
               <p className="mt-2 text-sm text-fog">
                 {!paid
-                  ? 'Every feature, with daily AI limits.'
+                  ? 'Every feature, with monthly AI credits.'
                   : sub?.status === 'trialing'
-                    ? `Trial ends ${dateText(sub.trial_end ?? sub.current_period_end)}. Your first payment of ${formatInr(plan!.price_minor)} is taken then, unless you cancel before.`
+                    ? `Trial ends ${dateText(sub.trial_end ?? sub.current_period_end)}. Your first payment of ${formatInr(plan!.price_minor)} is taken then, unless you cancel before. During the trial you get a quarter of the plan’s monthly credits.`
                     : sub?.cancel_at_period_end
                       ? `Cancelled. You keep ${plan!.name} until ${dateText(sub.current_period_end)}, then move to Free.`
                       : sub?.status === 'past_due'
-                        ? 'Your last payment did not go through. Razorpay will retry it; until then you have the Free limits.'
+                        ? 'Your last payment did not go through. Razorpay will retry it; until then you have the Free credits.'
                         : `${formatInr(plan!.price_minor)} ${plan!.billing_interval === 'year' ? 'a year' : 'a month'}. Renews ${dateText(sub?.current_period_end)}.`}
               </p>
             </div>

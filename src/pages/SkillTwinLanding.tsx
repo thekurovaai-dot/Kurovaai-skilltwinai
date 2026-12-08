@@ -45,11 +45,11 @@ const groups = [
 ];
 
 const limits = [
-  { label: 'AI career assessments', value: '5 a day' },
-  { label: 'Career simulator insights', value: '20 a day' },
-  { label: 'Learning roadmaps generated', value: '5 a day' },
-  { label: 'Assistant messages', value: '60 a day' },
-  { label: 'Résumé analyses', value: '5 a day' },
+  { label: 'AI career assessments', value: '2 a month' },
+  { label: 'Career simulator insights', value: '5 a month' },
+  { label: 'Learning roadmaps generated', value: '1 a month' },
+  { label: 'Assistant messages', value: '30 a month' },
+  { label: 'Résumé analyses', value: '1 a month' },
 ];
 
 export default function SkillTwinLanding() {
@@ -141,7 +141,7 @@ export default function SkillTwinLanding() {
           <div className="mx-auto max-w-2xl text-center">
             <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Start free. Go further when you need to.</h2>
             <p className="mt-4 leading-relaxed text-fog">
-              Every plan includes every SkillTwin AI feature. Paid plans raise the daily AI limits and start with a 7-day free trial.
+              Every plan includes every SkillTwin AI feature. Paid plans add more monthly AI credits and start with a 7-day free trial.
             </p>
           </div>
           <div className="mt-12">

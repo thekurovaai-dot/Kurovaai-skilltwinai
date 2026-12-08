@@ -90,7 +90,7 @@ export function TermsOfService() {
     >
       <section>
         <h2>The service</h2>
-        <p>SkillTwin AI helps you understand your skills, compare careers and plan your learning. Features and usage limits depend on your plan. The Free plan includes every feature with daily limits on AI usage, which are shown in the app.</p>
+        <p>SkillTwin AI helps you understand your skills, compare careers and plan your learning. Features and usage limits depend on your plan. Every plan includes every feature. Plans differ in their monthly AI credits, which reset on the 1st of each month and are shown in the app.</p>
       </section>
       <section>
         <h2>Your account</h2>
@@ -114,7 +114,7 @@ export function TermsOfService() {
       </section>
       <section>
         <h2>Paid plans</h2>
-        <p>Pro and Premium are subscriptions billed monthly or yearly in Indian rupees through Razorpay. A first paid plan starts with a 7-day free trial; the first payment is taken when the trial ends unless you cancel before then. Plans renew automatically until cancelled. Cancellation and refunds are covered in the <Link to="/refunds">Cancellation &amp; Refund Policy</Link>.</p>
+        <p>Pro and Premium are subscriptions billed monthly or yearly in Indian rupees through Razorpay. A first paid plan starts with a 7-day free trial with a quarter of the plan’s monthly credits; the first payment is taken when the trial ends unless you cancel before then. Plans renew automatically until cancelled. Cancellation and refunds are covered in the <Link to="/refunds">Cancellation &amp; Refund Policy</Link>.</p>
       </section>
       <section>
         <h2>Availability and changes</h2>
@@ -145,7 +145,7 @@ export function RefundPolicy() {
     >
       <section>
         <h2>Free trial</h2>
-        <p>Your first paid plan starts with a 7-day free trial. Razorpay may place a small refundable authorisation on your payment method to confirm it. If you cancel during the trial, you are not charged and your account returns to the Free plan straight away.</p>
+        <p>Your first paid plan starts with a 7-day free trial, which includes a quarter of the plan’s monthly credits. Razorpay may place a small refundable authorisation on your payment method to confirm it. If you cancel during the trial, you are not charged and your account returns to the Free plan straight away.</p>
       </section>
       <section>
         <h2>Cancelling a plan</h2>

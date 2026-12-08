@@ -34,7 +34,7 @@ serve(async (req, body) => {
   await client.from('resumes').update({ status: 'processing', error: null }).eq('id', resume.id);
 
   try {
-    return await metered(admin, user.id, 'ai_resume_analysis', async () => {
+    return await metered(admin, user.id, 'ai_resume_analysis', async (meter) => {
       // Download with the user's own credentials: storage policies apply.
       const { data: file, error: dlErr } = await client.storage.from('resumes').download(resume.storage_path);
       if (dlErr || !file) throw new HttpError(404, 'file_missing', 'The résumé file could not be found in storage. Upload it again.');
@@ -67,6 +67,7 @@ serve(async (req, body) => {
         .join('\n\n');
 
       const { data, model } = await generateStructured<ResumeOutput>({
+        meter,
         instructions: INSTRUCTIONS,
         input: [{ role: 'user', content: prompt }],
         name: 'resume_analysis',

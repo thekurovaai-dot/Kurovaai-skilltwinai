@@ -93,7 +93,11 @@ export default function Dashboard() {
   const upcoming = milestones.filter((m) => m.status !== 'completed').slice(0, 3);
 
   const limits = (usage.data?.plan?.limits ?? {}) as PlanLimits;
-  const usedFor = (feature: string) => usage.data?.usage.find((u) => u.feature === feature)?.used ?? 0;
+  const rowFor = (feature: string) => usage.data?.usage.find((u) => u.feature === feature && u.period === (limits[feature]?.period ?? 'day'));
+  const usedFor = (feature: string) => rowFor(feature)?.used ?? 0;
+  // The server's quota wins (it already applies the trial's 25%); before the first use, work it out the same way.
+  const quotaFor = (feature: string) =>
+    rowFor(feature)?.quota ?? (usage.data?.subscription?.status === 'trialing' ? Math.max(1, Math.ceil((limits[feature]?.limit ?? 0) * 0.25)) : (limits[feature]?.limit ?? 0));
 
   const onRun = () =>
     runAssessment.mutate(undefined, {
@@ -304,31 +308,32 @@ export default function Dashboard() {
         </Panel>
 
         {/* Usage */}
-        <Panel title={usage.data?.plan ? `${usage.data.plan.name} plan · today` : 'Plan usage'}>
+        <Panel title={usage.data?.plan ? `${usage.data.plan.name} plan · this month` : 'Plan usage'}>
           {usage.isPending ? (
             <PanelSkeleton />
           ) : usage.isError ? (
             <ErrorState error={usage.error} onRetry={() => usage.refetch()} />
           ) : (
             <ul className="space-y-3.5">
-              {Object.entries(limits).map(([feature, rule]) => {
+              {Object.keys(limits).map((feature) => {
                 const used = usedFor(feature);
-                const pct = rule.limit ? Math.min(100, (used / rule.limit) * 100) : 0;
+                const quota = quotaFor(feature);
+                const pct = quota ? Math.min(100, (used / quota) * 100) : 0;
                 return (
                   <li key={feature}>
                     <div className="flex justify-between text-xs">
                       <span className="text-fog">{usageLabels[feature] ?? feature}</span>
-                      <span className={cn(used >= rule.limit ? 'text-ember' : 'text-mist')}>
-                        {used} / {rule.limit}
+                      <span className={cn(used >= quota ? 'text-ember' : 'text-mist')}>
+                        {used} / {quota}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1 rounded-full bg-white/[0.07]">
-                      <div className={cn('h-full rounded-full', used >= rule.limit ? 'bg-ember' : 'bg-white/40')} style={{ width: `${pct}%` }} />
+                      <div className={cn('h-full rounded-full', used >= quota ? 'bg-ember' : 'bg-white/40')} style={{ width: `${pct}%` }} />
                     </div>
                   </li>
                 );
               })}
-              <li className="pt-1 text-xs text-mist">Limits reset at midnight UTC.</li>
+              <li className="pt-1 text-xs text-mist">Credits reset on the 1st of each month.</li>
             </ul>
           )}
         </Panel>

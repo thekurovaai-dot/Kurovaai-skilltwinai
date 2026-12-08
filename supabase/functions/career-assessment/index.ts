@@ -19,7 +19,7 @@ serve(async (req) => {
   const { client, user } = await userClient(req);
   const admin = adminClient();
 
-  return await metered(admin, user.id, 'ai_assessment', async () => {
+  return await metered(admin, user.id, 'ai_assessment', async (meter) => {
     const ctx = await loadCareerContext(client, user.id);
     const catalog = await occupationCatalog(client);
 
@@ -56,6 +56,7 @@ serve(async (req) => {
       .join('\n\n');
 
     const { data, model } = await generateStructured<AssessmentOutput>({
+      meter,
       instructions: INSTRUCTIONS,
       input: [{ role: 'user', content: prompt }],
       name: 'career_assessment',

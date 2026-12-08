@@ -32,7 +32,7 @@ serve(async (req, body) => {
   const { client, user } = await userClient(req);
   const admin = adminClient();
 
-  return await metered(admin, user.id, 'ai_roadmap', async () => {
+  return await metered(admin, user.id, 'ai_roadmap', async (meter) => {
     const ctx = await loadCareerContext(client, user.id);
 
     let occupation: { id: string; slug: string; title: string; summary: string } | null = null;
@@ -59,6 +59,7 @@ serve(async (req, body) => {
     ].join('\n\n');
 
     const { data, model } = await generateStructured<RoadmapOutput>({
+      meter,
       instructions: INSTRUCTIONS,
       input: [{ role: 'user', content: prompt }],
       name: 'learning_roadmap',

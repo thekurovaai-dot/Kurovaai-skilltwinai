@@ -38,7 +38,7 @@ export function PricingTable({ plans, currentPlanId, onChoose, busyPlanId, signe
         <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-full border border-line-strong p-1">
           {[
             { v: false, label: 'Monthly' },
-            { v: true, label: 'Yearly, save 16%' },
+            { v: true, label: 'Yearly, 2 months free' },
           ].map((o) => (
             <button
               key={o.label}
@@ -70,7 +70,7 @@ export function PricingTable({ plans, currentPlanId, onChoose, busyPlanId, signe
             >
               {featured && <p className="absolute -top-3 left-7 rounded-full bg-teal-300 px-3 py-0.5 text-xs font-medium text-black">Most popular</p>}
               <h3 className="font-display text-xl font-medium">{plan.name}</h3>
-              <p className="mt-1 text-sm text-fog">{tier === 'free' ? 'Every feature, with daily AI limits.' : plan.description}</p>
+              <p className="mt-1 text-sm text-fog">{tier === 'free' ? 'Every feature, with monthly AI credits.' : plan.description}</p>
               <p className="mt-6 flex items-baseline gap-1.5">
                 <span className="font-display text-4xl font-semibold tracking-[-0.03em]">{plan.price_minor ? formatInr(plan.price_minor) : '₹0'}</span>
                 <span className="text-sm text-fog">{plan.price_minor ? (plan.billing_interval === 'year' ? '/ year' : '/ month') : 'forever'}</span>
@@ -130,7 +130,7 @@ export function PricingTable({ plans, currentPlanId, onChoose, busyPlanId, signe
         })}
       </div>
       <p className="mt-6 text-center text-xs text-mist">
-        Prices in Indian rupees, inclusive of applicable taxes. Payments are processed securely by Razorpay. Cancel anytime from the Billing page.
+        Prices in Indian rupees, inclusive of applicable taxes. Credits reset on the 1st of each month. During the 7-day free trial you get a quarter of the plan’s monthly credits. Payments are processed securely by Razorpay. Cancel anytime from the Billing page.
       </p>
     </div>
   );

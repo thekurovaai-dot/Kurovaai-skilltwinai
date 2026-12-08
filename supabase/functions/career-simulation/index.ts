@@ -28,7 +28,7 @@ serve(async (req, body) => {
   dbError('Could not load careers', occErr);
   if (!occs || occs.length !== ids.length) throw new HttpError(404, 'not_found', 'One of those careers no longer exists.');
 
-  return await metered(admin, user.id, 'ai_simulation_insight', async () => {
+  return await metered(admin, user.id, 'ai_simulation_insight', async (meter) => {
     const ctx = await loadCareerContext(client, user.id);
     const scores = await readinessScores(client, ids);
     const breakdowns = await Promise.all(ids.map((id) => readinessBreakdown(client, id)));
@@ -60,6 +60,7 @@ serve(async (req, body) => {
     ].join('\n\n');
 
     const { data, model } = await generateStructured<SimulationOutput>({
+      meter,
       instructions: INSTRUCTIONS,
       input: [{ role: 'user', content: prompt }],
       name: 'career_simulation',

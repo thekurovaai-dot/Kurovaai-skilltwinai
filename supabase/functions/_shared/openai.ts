@@ -61,7 +61,11 @@ function apiKey(): string {
   return key;
 }
 
-async function callResponses(payload: Record<string, unknown>, fetchImpl: typeof fetch = fetch): Promise<ResponseBody> {
+/** Collects token counts across the model calls of one metered request. */
+export type UsageMeter = { calls: number; inputTokens: number; outputTokens: number; model: string | null };
+export const newMeter = (): UsageMeter => ({ calls: 0, inputTokens: 0, outputTokens: 0, model: null });
+
+async function callResponses(payload: Record<string, unknown>, fetchImpl: typeof fetch = fetch, meter?: UsageMeter): Promise<ResponseBody> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
@@ -100,6 +104,12 @@ async function callResponses(payload: Record<string, unknown>, fetchImpl: typeof
   }
 
   const body = (await res.json()) as ResponseBody;
+  if (meter) {
+    meter.calls += 1;
+    meter.inputTokens += body.usage?.input_tokens ?? 0;
+    meter.outputTokens += body.usage?.output_tokens ?? 0;
+    meter.model = body.model ?? meter.model;
+  }
   if (body.status === 'failed') throw new HttpError(502, 'ai_error', body.error?.message ?? 'The AI could not complete this request.');
   return body;
 }
@@ -122,6 +132,8 @@ type BaseOptions = {
   maxOutputTokens?: number;
   effort?: 'low' | 'medium' | 'high';
   fetchImpl?: typeof fetch;
+  /** Token counts of every model call are added here (for cost tracking). */
+  meter?: UsageMeter;
 };
 
 function basePayload(opts: BaseOptions) {
@@ -143,6 +155,7 @@ export async function generateStructured<T>(opts: BaseOptions & { name: string; 
       text: { format: { type: 'json_schema', name: opts.name, schema: opts.schema, strict: true } },
     },
     opts.fetchImpl,
+    opts.meter,
   );
   if (body.status === 'incomplete') {
     throw new HttpError(502, 'ai_incomplete', `The AI response was cut short (${body.incomplete_details?.reason ?? 'unknown reason'}). Try again.`);
@@ -178,6 +191,7 @@ export async function runWithTools(
         ...(allowTools ? { tools, tool_choice: 'auto', parallel_tool_calls: true } : {}),
       },
       opts.fetchImpl,
+      opts.meter,
     );
 
     const calls = (body.output ?? []).filter((o) => o.type === 'function_call');

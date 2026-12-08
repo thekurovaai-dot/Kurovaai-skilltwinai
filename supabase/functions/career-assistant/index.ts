@@ -47,7 +47,7 @@ serve(async (req, body) => {
     if (!data) throw new HttpError(404, 'not_found', 'That conversation does not exist.');
   }
 
-  return await metered(admin, user.id, 'ai_assistant_message', async () => {
+  return await metered(admin, user.id, 'ai_assistant_message', async (meter) => {
     const ctx = await loadCareerContext(client, user.id);
     const catalog = await occupationCatalog(client);
 
@@ -148,6 +148,7 @@ serve(async (req, body) => {
       .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content as string }) as InputItem);
 
     const { text, model, toolCalls } = await runWithTools({
+      meter,
       instructions: INSTRUCTIONS(describeContext(ctx)),
       input: [...past, { role: 'user', content: message }],
       tools,
