@@ -101,3 +101,25 @@ export const team = [
   { name: 'Madhav Sharma', role: 'CPO' },
   { name: 'Rajat Shandilya', role: 'CTO' },
 ] as const;
+
+/** The founder's profile, opened from his card in "The people building Kurova". Text as supplied by the founder. */
+export const founder = {
+  name: 'Harshovardhan Bhardwaj',
+  title: 'Founder & CEO, KUROVA AI',
+  photo: '/team/harshovardhan-bhardwaj',
+  about: [
+    'Harshovardhan Bhardwaj is the Founder and CEO of KUROVA AI, driven by a vision to build intelligent technologies that create meaningful real-world impact.',
+    'With a strong interest in Artificial Intelligence, Machine Learning, and next-generation technology, he focuses on developing innovative AI solutions that simplify complex challenges, empower businesses, and unlock new possibilities.',
+    'His vision is to make advanced AI more accessible, practical, and impactful — building technology that doesn\'t just follow the future but helps create it.',
+  ],
+  focus: [
+    'Artificial Intelligence & Machine Learning',
+    'AI Product Development',
+    'Technology & Innovation',
+    'Entrepreneurship & Leadership',
+    'Problem Solving',
+  ],
+  education: { degree: 'B.Tech – Computer Science & Engineering (AI & ML)', school: 'Mangalayatan University, Aligarh' },
+  basedIn: 'Mathura, Uttar Pradesh, India',
+  vision: 'Building intelligent systems. Empowering human potential. Engineering tomorrow.',
+} as const;
