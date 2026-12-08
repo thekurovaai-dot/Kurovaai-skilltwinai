@@ -1,5 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import * as THREE from 'three';
 import {
   coreFragment,
@@ -109,7 +110,20 @@ function useParticles(count: number) {
 }
 
 export function IntelligenceCore({ particleCount, still = false }: Props) {
-  const { size, gl } = useThree();
+  const { size, gl, scene } = useThree();
+  const compactGlass = size.width < 768;
+
+  // A soft studio environment, so the glass and metal have something to reflect.
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    return () => {
+      scene.environment = null;
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
   const root = useRef<THREE.Group>(null);
   const tilt = useRef<THREE.Group>(null);
   const shell = useRef<THREE.LineSegments>(null);
@@ -240,6 +254,40 @@ export function IntelligenceCore({ particleCount, still = false }: Props) {
             <shaderMaterial vertexShader={coreVertex} fragmentShader={coreFragment} uniforms={coreUniforms} />
           </mesh>
 
+          {/* Glass shell: real refraction around the core on capable screens */}
+          <mesh scale={1.24} renderOrder={2}>
+            <icosahedronGeometry args={[1, 24]} />
+            {compactGlass ? (
+              <meshPhysicalMaterial
+                color="#cfe9ff"
+                transparent
+                opacity={0.16}
+                roughness={0.05}
+                clearcoat={1}
+                clearcoatRoughness={0.05}
+                iridescence={0.6}
+                envMapIntensity={1.4}
+                depthWrite={false}
+              />
+            ) : (
+              <meshPhysicalMaterial
+                transmission={1}
+                thickness={0.9}
+                ior={1.38}
+                roughness={0.06}
+                color="#f2f6ff"
+                attenuationColor="#b79cff"
+                attenuationDistance={4}
+                clearcoat={1}
+                clearcoatRoughness={0.04}
+                iridescence={0.45}
+                iridescenceIOR={1.3}
+                specularIntensity={1}
+                envMapIntensity={1.3}
+              />
+            )}
+          </mesh>
+
           {/* Atmospheric halo */}
           <mesh scale={1.45}>
             <sphereGeometry args={[1, 48, 48]} />
@@ -280,24 +328,24 @@ export function IntelligenceCore({ particleCount, still = false }: Props) {
           <group rotation={[Math.PI / 2.3, 0.3, 0]}>
             <group ref={ringA}>
               <mesh>
-                <torusGeometry args={[2.45, 0.004, 8, 200]} />
-                <meshBasicMaterial color={EMBER} transparent opacity={0.45} />
+                <torusGeometry args={[2.45, 0.011, 12, 240]} />
+                <meshStandardMaterial color={EMBER} metalness={1} roughness={0.18} envMapIntensity={1.6} emissive={EMBER} emissiveIntensity={0.25} />
               </mesh>
               <mesh position={[2.45, 0, 0]}>
                 <sphereGeometry args={[0.055, 24, 24]} />
-                <meshStandardMaterial color={EMBER} emissive={EMBER} emissiveIntensity={2.2} roughness={0.3} />
+                <meshPhysicalMaterial color={EMBER} emissive={EMBER} emissiveIntensity={1.6} roughness={0.15} clearcoat={1} envMapIntensity={1.5} />
               </mesh>
             </group>
           </group>
           <group rotation={[Math.PI / 1.7, -0.5, 0.4]}>
             <group ref={ringB}>
               <mesh>
-                <torusGeometry args={[2.85, 0.003, 8, 220]} />
-                <meshBasicMaterial color={LUMEN} transparent opacity={0.3} />
+                <torusGeometry args={[2.85, 0.008, 12, 260]} />
+                <meshStandardMaterial color={LUMEN} metalness={1} roughness={0.2} envMapIntensity={1.5} emissive={LUMEN} emissiveIntensity={0.2} />
               </mesh>
               <mesh position={[0, 2.85, 0]}>
                 <sphereGeometry args={[0.04, 24, 24]} />
-                <meshStandardMaterial color={LUMEN} emissive={LUMEN} emissiveIntensity={2} roughness={0.4} />
+                <meshPhysicalMaterial color={LUMEN} emissive={LUMEN} emissiveIntensity={1.5} roughness={0.15} clearcoat={1} envMapIntensity={1.5} />
               </mesh>
               <mesh position={[-2.85, 0, 0]}>
                 <sphereGeometry args={[0.03, 16, 16]} />

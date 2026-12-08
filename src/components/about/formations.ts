@@ -33,6 +33,8 @@ export type Formations = {
   links: Float32Array;
   /** Points in formation-4 space where the HTML labels attach. */
   anchors: { kurova: Vec3; skilltwin: Vec3; twinCenter: Vec3 };
+  /** What the solid (meshed) versions of the scenes are built from. */
+  solid: { brainFit: { c: Vec3; s: number }; graph: Graph; systems: Systems };
 };
 
 type Built = { pos: Float32Array; a: Float32Array; b: Float32Array };
@@ -116,7 +118,7 @@ function alloc(n: number): Built {
 }
 
 /** Recentres a formation on its bounding box and scales its largest half-extent to `radius`. */
-function fit(pos: Float32Array, radius: number) {
+function fit(pos: Float32Array, radius: number): { c: Vec3; s: number } {
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < pos.length; i += 3) {
@@ -129,6 +131,7 @@ function fit(pos: Float32Array, radius: number) {
   const half = Math.max(...[0, 1, 2].map((k) => (max[k]! - min[k]!) / 2));
   const s = radius / (half || 1);
   for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) pos[i + k] = (pos[i + k]! - c[k]!) * s;
+  return { c: c as Vec3, s };
 }
 
 // ---------------------------------------------------------------- 0 · brain
@@ -144,7 +147,7 @@ function sampleEllipsoid(e: Ellipsoid, rng: Rng): { p: Vec3; n: Vec3 } {
   return { p, n };
 }
 
-function buildBrain(n: number, rng: Rng, noise: Noise3): Built {
+function buildBrain(n: number, rng: Rng, noise: Noise3): Built & { fit: { c: Vec3; s: number } } {
   const out = alloc(n);
   const w = new Writer(out);
   // x runs front (+) to back (−), y up, z left/right. Proportions follow an adult brain.
@@ -229,13 +232,12 @@ function buildBrain(n: number, rng: Rng, noise: Noise3): Built {
     w.push([e.c[0] + d[0] * e.r[0] * 0.78, e.c[1] + d[1] * e.r[1] * 0.78, e.c[2] + d[2] * e.r[2] * 0.78], 3);
   }
 
-  fit(out.pos, 1.9);
-  return out;
+  return { ...out, fit: fit(out.pos, 1.9) };
 }
 
 // ---------------------------------------------------------------- 1 · network
 
-type Graph = { nodes: Vec3[]; hub: number[]; edges: { a: number; b: number; c: Vec3; len: number }[] };
+export type Graph = { nodes: Vec3[]; hub: number[]; edges: { a: number; b: number; c: Vec3; len: number }[] };
 
 function buildGraph(rng: Rng): Graph {
   const nodes: Vec3[] = [];
@@ -357,7 +359,7 @@ function buildEngine(n: number, rng: Rng, noise: Noise3): Built {
 
 // ---------------------------------------------------------------- 3 · systems
 
-type Systems = { centers: Vec3[]; radii: number[]; links: [number, number, Vec3][] };
+export type Systems = { centers: Vec3[]; radii: number[]; links: [number, number, Vec3][] };
 
 function buildSystemsLayout(rng: Rng): Systems {
   const centers: Vec3[] = [[0, 0, 0]];
@@ -468,10 +470,10 @@ export function polygonArea(poly: Pt[]) {
   return Math.abs(a / 2);
 }
 
-const MARK_HEIGHT = 2.7;
-const MARK_CENTER: Pt = [207.5, 213.5];
-const K_OFFSET: Vec3 = [-1.4, 0.05, 0];
-const TWIN_CENTER: Vec3 = [1.85, 0.35, 0];
+export const MARK_HEIGHT = 2.7;
+export const MARK_CENTER: Pt = [207.5, 213.5];
+export const K_OFFSET: Vec3 = [-1.4, 0.05, 0];
+export const TWIN_CENTER: Vec3 = [1.85, 0.35, 0];
 
 function markPoint(p: Pt, z: number): Vec3 {
   const s = MARK_HEIGHT / 427;
@@ -603,8 +605,9 @@ export function buildFormations(count: number, seed = 20261206): Formations {
   const graph = buildGraph(rng);
   const layout = buildSystemsLayout(rng);
 
+  const brain = buildBrain(count, rng, noise);
   const built = [
-    buildBrain(count, rng, noise),
+    brain,
     buildNetwork(count, rng, graph),
     buildEngine(count, rng, noise),
     buildSystems(count, rng, layout),
@@ -677,5 +680,6 @@ export function buildFormations(count: number, seed = 20261206): Formations {
       skilltwin: [TWIN_CENTER[0], TWIN_CENTER[1] + 0.68, 0],
       twinCenter: TWIN_CENTER,
     },
+    solid: { brainFit: brain.fit, graph, systems: layout },
   };
 }

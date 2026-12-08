@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { aboutStore } from './aboutStore';
 import { buildFormations, FORMATION_COUNT, type Formations } from './formations';
 import { ATMOSPHERES, DESKTOP, MOBILE, type Keyframe } from './scenes';
+import { SolidLights, Solids } from './Solids';
 import { backdropFragment, backdropVertex, dustFragment, dustVertex, lineFragment, lineVertex, particleFragment, particleVertex } from './shaders';
 
 type Props = { compact: boolean; still: boolean; active: boolean };
@@ -22,7 +23,7 @@ export default function AboutCanvas({ compact, still, active }: Props) {
       dpr={[1, dpr]}
       frameloop={active ? 'always' : 'never'}
       camera={{ position: [0, 0, 8], fov: compact ? 42 : 38, near: 0.1, far: 80 }}
-      gl={{ antialias: !compact, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false }}
+      gl={{ antialias: !compact, alpha: false, powerPreference: 'high-performance', stencil: false, depth: true }}
       onCreated={({ gl }) => gl.setClearColor('#020304', 1)}
       style={{ pointerEvents: 'none' }}
       aria-hidden
@@ -79,7 +80,7 @@ function lineMaterial(color: string) {
     uniforms: { uOpacity: { value: 0 }, uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uSpread: { value: 0 } },
     transparent: true,
     depthWrite: false,
-    depthTest: false,
+    depthTest: true,
     blending: THREE.AdditiveBlending,
   });
 }
@@ -117,7 +118,7 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
         },
         transparent: true,
         depthWrite: false,
-        depthTest: false,
+        depthTest: true,
         blending: THREE.AdditiveBlending,
       }),
     [still, compact, formations],
@@ -356,7 +357,9 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
           <primitive key={m.uuid} object={m} />
         ))}
       </group>
+      <SolidLights />
       <group ref={group}>
+        <Solids formations={formations} compact={compact} sceneRef={st} />
         <primitive object={synapses} />
         <primitive object={links} />
         <mesh geometry={geometry} material={particleMaterial} frustumCulled={false} />
