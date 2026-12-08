@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import { Database, FileLock2, KeyRound, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -6,6 +7,8 @@ import { products } from '@/lib/site';
 import { LinkButton } from '@/components/ui/Button';
 import { CoreFallback } from '@/components/three/CoreFallback';
 import { FeatureGlyph } from '@/components/sections/FeatureGlyph';
+import { useCinema } from '@/hooks/useCinema';
+import { LetterboxOpen } from '@/components/cinema/Letterbox';
 
 const skilltwin = products.find((p) => p.slug === 'skilltwin')!;
 
@@ -45,27 +48,30 @@ const limits = [
 
 export default function SkillTwinLanding() {
   const { user } = useAuth();
+  const root = useRef<HTMLDivElement>(null);
+  useCinema(root, [], { delay: 0.75 });
   usePageMeta({
     title: 'SkillTwin AI — Your AI-powered career operating system',
     description: skilltwin.description,
   });
 
   return (
-    <>
+    <div ref={root}>
+      <LetterboxOpen />
       <section className="relative overflow-hidden pb-24 pt-36 md:pb-32 md:pt-44">
-        <CoreFallback className="pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] opacity-50 md:right-[4vw] md:top-24 md:opacity-80" />
+        <CoreFallback className="cine-drift pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] opacity-50 md:right-[4vw] md:top-24 md:opacity-80" />
         <div className="container-k relative">
-          <p className="text-sm text-fog">
+          <p data-cine className="text-sm text-fog">
             <Link to="/#products" className="hover:text-ink">
               Kurova AI products
             </Link>
           </p>
-          <h1 className="mt-5 max-w-4xl font-display text-[clamp(3rem,9vw,7rem)] font-semibold leading-[0.92] tracking-[-0.045em]">
+          <h1 data-cine-title className="mt-5 max-w-4xl font-display text-[clamp(3rem,9vw,7rem)] font-semibold leading-[0.92] tracking-[-0.045em]">
             SkillTwin AI
           </h1>
-          <p className="mt-5 max-w-2xl font-display text-[clamp(1.4rem,2.6vw,2rem)] leading-tight text-lumen-soft">{skilltwin.positioning}</p>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">{skilltwin.description}</p>
-          <div className="mt-10 flex flex-wrap gap-3">
+          <p data-cine className="mt-5 max-w-2xl font-display text-[clamp(1.4rem,2.6vw,2rem)] leading-tight text-lumen-soft">{skilltwin.positioning}</p>
+          <p data-cine className="mt-6 max-w-xl text-lg leading-relaxed text-white/75">{skilltwin.description}</p>
+          <div data-cine className="mt-10 flex flex-wrap gap-3">
             {user ? (
               <LinkButton to="/app" size="lg">
                 Open your dashboard
@@ -89,10 +95,10 @@ export default function SkillTwinLanding() {
           {groups.map((g) => (
             <div key={g.title} className="grid gap-10 lg:grid-cols-12">
               <div className="lg:col-span-4">
-                <h2 className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl lg:sticky lg:top-28">{g.title}</h2>
-                <p className="mt-4 max-w-sm leading-relaxed text-fog">{g.body}</p>
+                <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl lg:sticky lg:top-28">{g.title}</h2>
+                <p data-cine className="mt-4 max-w-sm leading-relaxed text-fog">{g.body}</p>
               </div>
-              <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:col-span-8">
+              <div data-wipe className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:col-span-8">
                 {g.features.map((i) => {
                   const f = skilltwin.features[i]!;
                   return (
@@ -116,13 +122,13 @@ export default function SkillTwinLanding() {
       <section className="border-t border-line py-24 md:py-32">
         <div className="container-k grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <h2 className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Free to use</h2>
+            <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Free to use</h2>
             <p className="mt-4 max-w-md leading-relaxed text-fog">
               Every SkillTwin AI feature is included on the Free plan. AI features have daily limits that reset at midnight UTC; your
               current usage is always visible in the app.
             </p>
           </div>
-          <dl className="divide-y divide-line rounded-lg border border-line lg:col-span-6 lg:col-start-7">
+          <dl data-wipe className="divide-y divide-line rounded-lg border border-line lg:col-span-6 lg:col-start-7">
             {limits.map((l) => (
               <div key={l.label} className="flex items-baseline justify-between gap-6 px-6 py-4">
                 <dt className="text-fog">{l.label}</dt>
@@ -135,7 +141,7 @@ export default function SkillTwinLanding() {
 
       <section className="border-t border-line py-24 md:py-32">
         <div className="container-k">
-          <h2 className="max-w-2xl font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Your career data stays yours</h2>
+          <h2 data-cine-title className="max-w-2xl font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Your career data stays yours</h2>
           <ul className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { Icon: ShieldCheck, title: 'Isolated by design', body: 'Row-level security means your account can read only your own records.' },
@@ -143,7 +149,7 @@ export default function SkillTwinLanding() {
               { Icon: KeyRound, title: 'No keys in the browser', body: 'AI calls run on our servers. Provider keys never reach your device.' },
               { Icon: Database, title: 'Delete when you want', body: 'Remove résumés, conversations and skills from the app at any time.' },
             ].map(({ Icon, title, body }) => (
-              <li key={title}>
+              <li key={title} data-cine>
                 <Icon className="size-5 text-lumen" aria-hidden />
                 <h3 className="mt-4 font-display text-lg font-medium">{title}</h3>
                 <p className="mt-2 leading-relaxed text-fog">{body}</p>
@@ -155,7 +161,7 @@ export default function SkillTwinLanding() {
 
       <section className="border-t border-line py-24 md:py-32">
         <div className="container-k flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
-          <h2 className="max-w-2xl font-display text-[clamp(2rem,5vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
+          <h2 data-cine-title className="max-w-2xl font-display text-[clamp(2rem,5vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
             Build your twin in five minutes.
           </h2>
           <LinkButton to={user ? '/app' : '/skilltwin/signup'} size="lg">
@@ -163,6 +169,6 @@ export default function SkillTwinLanding() {
           </LinkButton>
         </div>
       </section>
-    </>
+    </div>
   );
 }

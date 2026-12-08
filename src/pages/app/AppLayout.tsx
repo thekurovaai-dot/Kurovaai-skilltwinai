@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   BrainCircuit,
   Compass,
@@ -41,6 +41,7 @@ function FullScreen({ children }: { children: React.ReactNode }) {
 export default function AppLayout() {
   const { user, loading, configured, signOut } = useAuth();
   const location = useLocation();
+  const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
   const profile = useProfile();
   const [open, setOpen] = useState(false);
@@ -207,11 +208,43 @@ export default function AppLayout() {
         )}
       </AnimatePresence>
 
-      <main id="main" className="lg:pl-64">
+      {/* Ambient light: a soft pool whose colour follows the section you are in */}
+      <div className="pointer-events-none fixed inset-0 z-0 lg:left-64" aria-hidden>
+        <div
+          className="absolute -right-[12vw] -top-[18vh] h-[70vh] w-[60vw] rounded-full opacity-70 blur-3xl transition-[background-color] duration-1000"
+          style={{ backgroundColor: ambientFor(location.pathname) }}
+        />
+      </div>
+
+      <main id="main" className="relative z-10 lg:pl-64">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
-          <Outlet />
+          <motion.div
+            key={location.pathname.split('/').slice(0, 3).join('/')}
+            initial={reducedMotion ? false : { opacity: 0, y: 14, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Outlet />
+          </motion.div>
         </div>
       </main>
     </div>
   );
+}
+
+/** Very low-key colour per app section, behind the content. */
+function ambientFor(pathname: string): string {
+  const section = pathname.split('/')[2] ?? '';
+  const tones: Record<string, string> = {
+    '': 'rgb(45 212 191 / 0.07)',
+    assessment: 'rgb(167 139 250 / 0.08)',
+    simulator: 'rgb(56 189 248 / 0.07)',
+    roadmap: 'rgb(242 166 90 / 0.06)',
+    skills: 'rgb(52 211 153 / 0.07)',
+    assistant: 'rgb(124 92 230 / 0.08)',
+    resume: 'rgb(103 232 249 / 0.06)',
+    profile: 'rgb(148 163 184 / 0.06)',
+    onboarding: 'rgb(45 212 191 / 0.08)',
+  };
+  return tones[section] ?? tones['']!;
 }

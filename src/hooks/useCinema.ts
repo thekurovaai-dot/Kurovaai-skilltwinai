@@ -1,0 +1,77 @@
+import { useLayoutEffect, type DependencyList, type RefObject } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { prefersReducedMotion } from './useReducedMotion';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/**
+ * The film language used across the site's other pages (the homepage has its
+ * own fuller scroll story):
+ *  - [data-cine-title] titles arrive out of a blur with an anamorphic flare
+ *  - [data-cine]       elements rise out of a soft blur, in document order
+ *  - [data-wipe]       panels open like a shutter from the centre line
+ * Elements already on screen play as one opening sequence; the rest play as
+ * they scroll in. Reduced motion shows everything as is.
+ */
+export function useCinema(root: RefObject<HTMLElement | null>, deps: DependencyList = [], opts: { delay?: number; light?: boolean } = {}) {
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || prefersReducedMotion()) return;
+    const light = opts.light ?? false;
+    const blur = light ? 6 : 14;
+
+    const ctx = gsap.context(() => {
+      const inView = (node: Element) => node.getBoundingClientRect().top < window.innerHeight * 0.92;
+      let order = 0;
+      const nextDelay = () => (opts.delay ?? 0.15) + order++ * (light ? 0.05 : 0.11);
+
+      el.querySelectorAll<HTMLElement>('[data-cine-title]').forEach((title) => {
+        if (!light) {
+          if (getComputedStyle(title).position === 'static') title.style.position = 'relative';
+          const flare = document.createElement('span');
+          flare.setAttribute('aria-hidden', 'true');
+          flare.className =
+            'pointer-events-none absolute left-[-8%] top-1/2 h-[2px] w-[116%] origin-left bg-gradient-to-r from-transparent via-cyan-100 to-transparent opacity-0 shadow-[0_0_26px_5px_rgb(103_232_249/0.4)]';
+          title.appendChild(flare);
+        }
+        const flare = title.querySelector(':scope > span[aria-hidden="true"].origin-left');
+        const now = inView(title);
+        const tl = gsap.timeline(now ? { delay: nextDelay() } : { scrollTrigger: { trigger: title, start: 'top 88%', once: true } });
+        tl.from(title, { opacity: 0, y: light ? 10 : 34, filter: `blur(${blur}px)`, letterSpacing: light ? undefined : '0.04em', duration: light ? 0.6 : 1.3, ease: 'expo.out', clearProps: 'filter,letterSpacing' });
+        if (flare) {
+          tl.fromTo(flare, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 0.9, duration: 0.7, ease: 'power2.out' }, 0.15).to(
+            flare,
+            { opacity: 0, duration: 0.9, ease: 'power2.in' },
+            0.75,
+          );
+        }
+      });
+
+      el.querySelectorAll<HTMLElement>('[data-cine]').forEach((node) => {
+        const vars = { opacity: 0, y: light ? 8 : 22, filter: `blur(${light ? 4 : 8}px)`, duration: light ? 0.5 : 1.1, ease: 'expo.out', clearProps: 'filter,transform' };
+        if (inView(node)) gsap.from(node, { ...vars, delay: nextDelay() });
+        else gsap.from(node, { ...vars, scrollTrigger: { trigger: node, start: 'top 90%', once: true } });
+      });
+
+      el.querySelectorAll<HTMLElement>('[data-wipe]').forEach((node) => {
+        const vars = {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          scale: 1,
+          filter: 'brightness(1)',
+          duration: light ? 0.8 : 1.5,
+          ease: 'expo.inOut',
+          clearProps: 'clipPath,filter,scale',
+        };
+        const from = { clipPath: 'inset(50% 0% 50% 0%)', scale: 1.04, filter: 'brightness(1.8)' };
+        if (inView(node)) gsap.fromTo(node, from, { ...vars, delay: nextDelay() });
+        else gsap.fromTo(node, from, { ...vars, scrollTrigger: { trigger: node, start: 'top 85%', once: true } });
+      });
+    }, el);
+
+    const refresh = () => ScrollTrigger.refresh();
+    document.fonts?.ready.then(refresh).catch(() => {});
+    return () => ctx.revert();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}

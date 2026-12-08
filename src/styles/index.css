@@ -257,3 +257,13 @@
 @media (prefers-reduced-motion: reduce) {
   .film-grain { animation: none; }
 }
+
+/* Slow camera drift on decorative cores (pages without WebGL scenes) */
+@keyframes cine-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(-1.5%, 1.5%, 0) scale(1.06) rotate(4deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+}
+.cine-drift {
+  animation: cine-drift 26s ease-in-out infinite;
+}

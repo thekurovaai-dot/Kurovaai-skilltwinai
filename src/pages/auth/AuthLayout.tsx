@@ -1,4 +1,9 @@
-import { Link, Outlet } from 'react-router';
+import { useRef } from 'react';
+import { Link, Outlet, useLocation } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
+import { useCinema } from '@/hooks/useCinema';
+import { LetterboxOpen } from '@/components/cinema/Letterbox';
+import { FilmGrain } from '@/components/cinema/FilmGrain';
 import { Logo } from '@/components/layout/Logo';
 import { CoreFallback } from '@/components/three/CoreFallback';
 import { SkipLink } from '@/components/layout/SiteLayout';
@@ -6,19 +11,28 @@ import { Notice } from '@/components/ui/States';
 import { configurationMessage, supabase } from '@/lib/supabase';
 
 export default function AuthLayout() {
+  const aside = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  const reduced = useReducedMotion();
+  useCinema(aside, [], { delay: 0.7 });
+
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <SkipLink />
-      <aside className="relative hidden overflow-hidden border-r border-line bg-abyss lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <LetterboxOpen />
+      <FilmGrain />
+      <aside ref={aside} className="relative hidden overflow-hidden border-r border-line bg-abyss lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Link to="/" aria-label="Kurova AI home">
           <Logo product="SkillTwin" />
         </Link>
-        <CoreFallback className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-70" />
+        <div className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2">
+          <CoreFallback className="cine-drift h-full w-full opacity-70" />
+        </div>
         <div className="relative">
-          <p className="max-w-md font-display text-3xl font-medium leading-tight tracking-[-0.02em]">
+          <p data-cine-title className="max-w-md font-display text-3xl font-medium leading-tight tracking-[-0.02em]">
             Discover your potential, understand your skills and build your future with intelligent AI.
           </p>
-          <p className="mt-4 text-sm text-mist">SkillTwin AI by Kurova AI</p>
+          <p data-cine className="mt-4 text-sm text-mist">SkillTwin AI by Kurova AI</p>
         </div>
       </aside>
 
@@ -37,7 +51,14 @@ export default function AuthLayout() {
               {configurationMessage}
             </Notice>
           )}
-          <Outlet />
+          <motion.div
+            key={pathname}
+            initial={reduced ? false : { opacity: 0, y: 24, filter: 'blur(10px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            transition={{ duration: 0.9, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Outlet />
+          </motion.div>
         </div>
       </main>
     </div>

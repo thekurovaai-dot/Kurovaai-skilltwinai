@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { FilmGrain } from '@/components/cinema/FilmGrain';
 
 export function SkipLink() {
   return (
@@ -18,6 +19,7 @@ export function SiteLayout() {
   return (
     <div className="grain relative min-h-dvh">
       <SkipLink />
+      <FilmGrain />
       <Navbar />
       <main id="main" className="relative z-10">
         <Outlet />

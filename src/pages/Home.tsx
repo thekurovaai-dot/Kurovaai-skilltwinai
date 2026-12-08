@@ -10,7 +10,6 @@ import { Technology } from '@/components/sections/Technology';
 import { Contact } from '@/components/sections/Contact';
 import { AboutExperience } from '@/components/about/AboutExperience';
 import { FilmIntro } from '@/components/cinema/FilmIntro';
-import { FilmGrain } from '@/components/cinema/FilmGrain';
 
 export default function Home() {
   const root = useRef<HTMLDivElement>(null);
@@ -24,7 +23,6 @@ export default function Home() {
   return (
     <>
       <FilmIntro />
-      <FilmGrain />
       <CoreStage />
       <div ref={root} className="relative">
         <Hero />
