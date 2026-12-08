@@ -18,7 +18,19 @@ gsap.registerPlugin(ScrollTrigger);
 export function useCinema(root: RefObject<HTMLElement | null>, deps: DependencyList = [], opts: { delay?: number; light?: boolean } = {}) {
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion()) return;
+    if (!el) return;
+    const sceneTriggers = Array.from(el.querySelectorAll<HTMLElement>('[data-scene-name]')).map((section) =>
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top 50%',
+        end: 'bottom 50%',
+        onToggle(self) {
+          if (self.isActive)
+            window.dispatchEvent(new CustomEvent('kurova:scene', { detail: { name: section.dataset.sceneName, tone: section.dataset.sceneTone ?? '167 139 250' } }));
+        },
+      }),
+    );
+    if (prefersReducedMotion()) return () => sceneTriggers.forEach((t) => t.kill());
     const light = opts.light ?? false;
     const blur = light ? 6 : 14;
 
@@ -71,6 +83,28 @@ export function useCinema(root: RefObject<HTMLElement | null>, deps: DependencyL
         if (inView(node)) opening.push(gsap.fromTo(node, from, { ...vars, delay: nextDelay(), paused: true }));
         else gsap.fromTo(node, from, { ...vars, scrollTrigger: { trigger: node, start: 'top 85%', once: true } });
       });
+      // Camera moves: each shot arrives from depth and passes the lens on the way out.
+      el.querySelectorAll<HTMLElement>('[data-shot]').forEach((shot) => {
+        const section = shot.closest('section') ?? shot;
+        gsap.fromTo(
+          shot,
+          { scale: 0.9, opacity: 0.25, filter: 'blur(8px)', transformOrigin: '50% 30%' },
+          { scale: 1, opacity: 1, filter: 'blur(0px)', ease: 'power2.out', scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 30%', scrub: 0.5 } },
+        );
+        gsap.fromTo(
+          shot,
+          { scale: 1, opacity: 1, filter: 'blur(0px)' },
+          {
+            scale: 1.05,
+            opacity: 0.2,
+            filter: 'blur(6px)',
+            ease: 'power2.in',
+            immediateRender: false,
+            scrollTrigger: { trigger: section, start: 'bottom 40%', end: 'bottom top', scrub: 0.5 },
+          },
+        );
+      });
+
       // Shots already on screen play together, after any opening film.
       cancelWait = afterIntro(() => opening.forEach((a) => a.play()));
     }, el);
@@ -79,6 +113,7 @@ export function useCinema(root: RefObject<HTMLElement | null>, deps: DependencyL
     document.fonts?.ready.then(refresh).catch(() => {});
     return () => {
       cancelWait();
+      sceneTriggers.forEach((t) => t.kill());
       ctx.revert();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

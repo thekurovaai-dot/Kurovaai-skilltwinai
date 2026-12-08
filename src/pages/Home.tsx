@@ -12,6 +12,8 @@ import { AboutExperience } from '@/components/about/AboutExperience';
 import { FilmIntro } from '@/components/cinema/FilmIntro';
 import { FilmFrame } from '@/components/cinema/FilmFrame';
 import { Chapter } from '@/components/cinema/Chapter';
+import { Portal } from '@/components/cinema/Portal';
+import { WarpField } from '@/components/cinema/WarpField';
 
 export default function Home() {
   const root = useRef<HTMLDivElement>(null);
@@ -27,8 +29,10 @@ export default function Home() {
       <FilmIntro />
       <CoreStage />
       <FilmFrame />
+      <WarpField />
       <div ref={root} className="relative">
         <Hero />
+        <Portal caption="Entering Kurova" />
         <Chapter number={1} scene="The intelligence" tone="45 212 191" title="The intelligence" line="Who we are, and what we are building toward." />
         <AboutExperience />
         <Chapter number={2} scene="What we build" tone="167 139 250" title="What we build" line="Working systems with their own data, AI and accounts." />

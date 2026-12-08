@@ -27,13 +27,6 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
     return play;
   });
   const [gone, setGone] = useState(false);
-  // Browsers allow sound only after a click on the page. When the visitor has
-  // not clicked yet (they opened the link directly), the film waits behind an
-  // Enter screen, so their click starts the picture and the sound together.
-  const [waiting, setWaiting] = useState(() => {
-    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
-    return ua ? !ua.hasBeenActive : true;
-  });
   const full = length === 'full';
   const root = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
@@ -60,7 +53,7 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
     const at = (sec: number) => (full ? sec : Math.max(0.15, (sec - 2.4) * k + 0.25));
     const d = (sec: number) => (full ? sec : sec * Math.max(k, 0.6));
 
-    const t = gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: end, paused: waiting });
+    const t = gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: end });
     tl.current = t;
     t.set(q('[data-stroke]'), { strokeDasharray: 1, strokeDashoffset: 1 }).set(q('[data-fill]'), { opacity: 0 });
     if (full) {
@@ -119,7 +112,6 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
     startScore();
 
     const onKey = (e: KeyboardEvent) => {
-      if (!tl.current?.isActive() && tl.current?.paused()) return; // the Enter screen handles its own keys
       if (e.key === 'Escape' || e.key === 'Enter') skip();
       else score.current?.resume();
     };
@@ -156,15 +148,6 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
     void sc.resume().then(begin);
   }
 
-  /** The visitor's click on the Enter screen: start the sound inside that click, then roll the film. */
-  function enter() {
-    if (!waiting) return;
-    if (!score.current) score.current = IntroScore.create();
-    void score.current?.resume();
-    setWaiting(false);
-    tl.current?.play();
-  }
-
   function skip() {
     const t = tl.current;
     if (!t) return;
@@ -182,23 +165,6 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
   return createPortal(
     <div ref={root} className="fixed inset-0 z-[1000] overflow-hidden" role="presentation">
       <div data-backdrop className="absolute inset-0 bg-black" />
-      {waiting && (
-        <button
-          type="button"
-          autoFocus
-          onClick={enter}
-          className="group absolute inset-0 z-20 flex cursor-pointer flex-col items-center justify-center bg-black text-white focus-visible:outline-none"
-        >
-          <span className="relative flex size-24 items-center justify-center rounded-full border border-teal-200/40 transition-transform duration-500 group-hover:scale-110 group-focus-visible:scale-110">
-            <span className="absolute inset-0 animate-ping rounded-full border border-teal-200/30" aria-hidden />
-            <svg viewBox="0 0 24 24" className="ml-1 size-7 fill-teal-100" aria-hidden>
-              <path d="M8 5v14l11-7z" />
-            </svg>
-          </span>
-          <span className="mt-8 font-display text-lg tracking-[0.3em] text-white/85">ENTER</span>
-          <span className="mt-3 text-sm text-white/45">Best with sound on</span>
-        </button>
-      )}
 
       {/* Light pool behind the mark */}
       <div

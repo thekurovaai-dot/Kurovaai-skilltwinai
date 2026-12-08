@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { Link } from 'react-router';
 import { Database, FileLock2, KeyRound, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -9,6 +9,10 @@ import { CoreFallback } from '@/components/three/CoreFallback';
 import { FeatureGlyph } from '@/components/sections/FeatureGlyph';
 import { useCinema } from '@/hooks/useCinema';
 import { FilmIntro } from '@/components/cinema/FilmIntro';
+import { FilmFrame } from '@/components/cinema/FilmFrame';
+import { WarpField } from '@/components/cinema/WarpField';
+import { Portal } from '@/components/cinema/Portal';
+import { Chapter } from '@/components/cinema/Chapter';
 
 const skilltwin = products.find((p) => p.slug === 'skilltwin')!;
 
@@ -57,12 +61,14 @@ export default function SkillTwinLanding() {
 
   return (
     <div ref={root}>
+      <FilmFrame />
+      <WarpField tint="200 190 255" />
       <FilmIntro
         length="short"
         tagline="Your AI-powered career operating system."
         title={<span className="font-display text-[1.35em] font-semibold tracking-[-0.03em] text-white">SkillTwin AI</span>}
       />
-      <section className="relative overflow-hidden pb-24 pt-36 md:pb-32 md:pt-44">
+      <section className="relative overflow-hidden pb-24 pt-36 md:pb-32 md:pt-44" data-scene-name="Opening" data-scene-tone="167 139 250">
         <CoreFallback className="cine-drift pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] opacity-50 md:right-[4vw] md:top-24 md:opacity-80" />
         <div className="container-k relative">
           <p data-cine className="text-sm text-fog">
@@ -94,10 +100,13 @@ export default function SkillTwinLanding() {
         </div>
       </section>
 
-      <section className="relative border-t border-line py-24 md:py-32" aria-label="Features">
-        <div className="container-k space-y-24 md:space-y-32">
-          {groups.map((g) => (
-            <div key={g.title} className="grid gap-10 lg:grid-cols-12">
+      <Portal caption="Entering SkillTwin" tone="167 139 250" />
+
+      {groups.map((g, n) => (
+        <Fragment key={g.title}>
+          <Chapter number={n + 1} scene={g.title} tone={CHAPTER_TONES[n % CHAPTER_TONES.length]!} title={g.title} line={g.body} />
+          <section className="relative py-20 md:py-28" aria-label={g.title} data-scene-name={g.title} data-scene-tone={CHAPTER_TONES[n % CHAPTER_TONES.length]}>
+            <div data-shot className="container-k grid gap-10 lg:grid-cols-12">
               <div className="lg:col-span-4">
                 <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl lg:sticky lg:top-28">{g.title}</h2>
                 <p data-cine className="mt-4 max-w-sm leading-relaxed text-fog">{g.body}</p>
@@ -119,12 +128,12 @@ export default function SkillTwinLanding() {
                 })}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
+        </Fragment>
+      ))}
 
-      <section className="border-t border-line py-24 md:py-32">
-        <div className="container-k grid gap-12 lg:grid-cols-12">
+      <section className="border-t border-line py-24 md:py-32" data-scene-name="Free to use" data-scene-tone="242 166 90">
+        <div data-shot className="container-k grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Free to use</h2>
             <p className="mt-4 max-w-md leading-relaxed text-fog">
@@ -143,8 +152,8 @@ export default function SkillTwinLanding() {
         </div>
       </section>
 
-      <section className="border-t border-line py-24 md:py-32">
-        <div className="container-k">
+      <section className="border-t border-line py-24 md:py-32" data-scene-name="Your data" data-scene-tone="52 211 153">
+        <div data-shot className="container-k">
           <h2 data-cine-title className="max-w-2xl font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Your career data stays yours</h2>
           <ul className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -163,8 +172,8 @@ export default function SkillTwinLanding() {
         </div>
       </section>
 
-      <section className="border-t border-line py-24 md:py-32">
-        <div className="container-k flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
+      <section className="border-t border-line py-24 md:py-32" data-scene-name="Begin" data-scene-tone="45 212 191">
+        <div data-shot className="container-k flex flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
           <h2 data-cine-title className="max-w-2xl font-display text-[clamp(2rem,5vw,3.5rem)] font-medium leading-[1.02] tracking-[-0.03em]">
             Build your twin in five minutes.
           </h2>
@@ -176,3 +185,5 @@ export default function SkillTwinLanding() {
     </div>
   );
 }
+
+const CHAPTER_TONES = ['45 212 191', '56 189 248', '242 166 90', '167 139 250'];

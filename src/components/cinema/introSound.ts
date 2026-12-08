@@ -1,8 +1,7 @@
 /**
  * The opening film's score, synthesised live with the Web Audio API (no
- * audio files): a low drone, whooshes, a riser while the mark is drawn, an
- * impact as it fills, a glassy shimmer on the flare, a warm chord under the
- * title and a push-through whoosh with a sub drop at the end.
+ * audio files) and kept deliberately simple: a soft chord, a bell as the
+ * mark fills, and a light whoosh as the camera passes through.
  */
 export type Beats = {
   line: number;
@@ -71,21 +70,10 @@ export class IntroScore {
   play(beats: Beats, filmTime: number) {
     const now = this.ctx.currentTime + 0.03;
     const at = (beat: number) => now + (beat - filmTime);
-    const future = (beat: number) => beat >= filmTime - 0.05;
-
-    // Drone under everything until the push-through.
-    const droneStart = Math.max(filmTime, 0);
-    this.drone(now, beats.out - droneStart + 0.6);
-    if (future(beats.line)) this.whoosh(at(beats.line), 1.4, 300, 2400, 0.22);
-    if (beats.presents !== null && future(beats.presents)) this.shimmer(at(beats.presents), 0.18, [1318.5, 1975.5]);
-    if (future(beats.draw)) this.riser(at(beats.draw), beats.drawLength + (beats.fill - beats.draw - beats.drawLength) + 0.05);
-    if (future(beats.fill)) this.impact(at(beats.fill), 1);
-    if (future(beats.flare)) {
-      this.whoosh(at(beats.flare), 1.0, 1200, 6000, 0.16);
-      this.shimmer(at(beats.flare) + 0.15, 0.22, [2637, 3136, 3951]);
-    }
-    if (future(beats.title)) this.pad(at(beats.title), beats.out - beats.title + 1.2);
-    this.outro(at(Math.max(beats.out, filmTime)));
+    // Kept deliberately simple: one soft chord, one bell at the reveal, a light whoosh out.
+    this.pad(now, Math.max(1, beats.out - filmTime + 0.8));
+    if (beats.fill >= filmTime - 0.05) this.bell(at(beats.fill), [659.3, 987.8], 0.035, 2.2);
+    this.whoosh(at(Math.max(beats.out, filmTime)), 1.1, 300, 2200, 0.08);
   }
 
   /** Skipping: let the current sounds fall away and play the push-through now. */
@@ -93,7 +81,7 @@ export class IntroScore {
     const t = this.ctx.currentTime;
     this.bus.gain.setTargetAtTime(0, t, 0.08);
     this.bus = this.newBus();
-    this.outro(t + 0.02);
+    this.whoosh(t + 0.02, 1.0, 300, 2200, 0.08);
   }
 
   /** Fades everything out and releases the audio device. */
@@ -129,24 +117,6 @@ export class IntroScore {
     return src;
   }
 
-  // A soft, airy bed: two sines a fifth apart, gently filtered.
-  private drone(start: number, dur: number) {
-    const c = this.ctx;
-    const g = c.createGain();
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 900;
-    for (const f of [110, 164.8, 220.4]) {
-      const o = c.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      o.connect(lp);
-      o.start(start);
-      o.stop(start + dur + 0.2);
-    }
-    lp.connect(g).connect(this.bus);
-    this.env(g, start, 1.6, 0.022, Math.max(0.1, dur - 2.8), 1.2);
-  }
 
   // Air movement: filtered noise that breathes past, never harsh.
   private whoosh(start: number, dur: number, from: number, to: number, peak: number) {
@@ -165,37 +135,7 @@ export class IntroScore {
     this.env(g, start, dur * 0.5, peak * 0.4, 0.01, dur * 0.5);
   }
 
-  // A gentle swell while the mark is drawn: a sine glide with soft air.
-  private riser(start: number, dur: number) {
-    const c = this.ctx;
-    const g = c.createGain();
-    const o = c.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(330, start);
-    o.frequency.exponentialRampToValueAtTime(660, start + dur);
-    o.connect(g).connect(this.bus);
-    o.start(start);
-    o.stop(start + dur + 0.1);
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(0.018, start + dur * 0.95);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.08);
-    this.whoosh(start, dur + 0.05, 500, 2500, 0.1);
-  }
 
-  // The reveal: a soft low thump with a clean bell on top.
-  private impact(start: number, scale: number) {
-    const c = this.ctx;
-    const o = c.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(72, start);
-    o.frequency.exponentialRampToValueAtTime(48, start + 0.6);
-    const g = c.createGain();
-    o.connect(g).connect(this.bus);
-    o.start(start);
-    o.stop(start + 1.2);
-    this.env(g, start, 0.015, 0.2 * scale, 0.02, 0.9);
-    this.bell(start + 0.02, [659.3, 987.8], 0.05 * scale, 2.4);
-  }
 
   private bell(start: number, freqs: number[], peak: number, ring: number) {
     const c = this.ctx;
@@ -217,9 +157,6 @@ export class IntroScore {
     });
   }
 
-  private shimmer(start: number, peak: number, freqs: number[]) {
-    this.bell(start, freqs, peak * 0.3, 1.8);
-  }
 
   // A calm, open chord under the title.
   private pad(start: number, dur: number) {
@@ -238,20 +175,7 @@ export class IntroScore {
       o.stop(start + dur + 0.5);
     }
     lp.connect(g).connect(this.bus);
-    this.env(g, start, 1.0, 0.028, Math.max(0.1, dur - 1.8), 0.8);
+    this.env(g, start, 1.4, 0.02, Math.max(0.1, dur - 2.2), 0.8);
   }
 
-  private outro(start: number) {
-    this.whoosh(start, 1.2, 300, 2600, 0.14);
-    const c = this.ctx;
-    const o = c.createOscillator();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(64, start + 0.5);
-    o.frequency.exponentialRampToValueAtTime(42, start + 1.6);
-    const g = c.createGain();
-    o.connect(g).connect(this.bus);
-    o.start(start + 0.5);
-    o.stop(start + 2.2);
-    this.env(g, start + 0.5, 0.05, 0.12, 0.05, 1.2);
-  }
 }
