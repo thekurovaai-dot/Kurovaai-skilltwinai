@@ -1,8 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { useCinema } from '@/hooks/useCinema';
-import { LetterboxOpen } from '@/components/cinema/Letterbox';
+import { FilmIntro } from '@/components/cinema/FilmIntro';
+import { afterIntro } from '@/components/cinema/introState';
 import { FilmGrain } from '@/components/cinema/FilmGrain';
 import { Logo } from '@/components/layout/Logo';
 import { CoreFallback } from '@/components/three/CoreFallback';
@@ -14,12 +15,19 @@ export default function AuthLayout() {
   const aside = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
-  useCinema(aside, [], { delay: 0.7 });
+  // The form waits for the opening film to hand over.
+  const [ready, setReady] = useState(false);
+  useEffect(() => afterIntro(() => setReady(true)), []);
+  useCinema(aside, [], { delay: 0.1 });
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <SkipLink />
-      <LetterboxOpen />
+      <FilmIntro
+        length="brief"
+        tagline="Discover your potential."
+        title={<span className="font-display text-[1.2em] font-semibold tracking-[-0.03em] text-white">SkillTwin AI</span>}
+      />
       <FilmGrain />
       <aside ref={aside} className="relative hidden overflow-hidden border-r border-line bg-abyss lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Link to="/" aria-label="Kurova AI home">
@@ -54,8 +62,8 @@ export default function AuthLayout() {
           <motion.div
             key={pathname}
             initial={reduced ? false : { opacity: 0, y: 24, filter: 'blur(10px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.9, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            animate={ready || reduced ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 24, filter: 'blur(10px)' }}
+            transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
           >
             <Outlet />
           </motion.div>

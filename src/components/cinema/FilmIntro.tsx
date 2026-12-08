@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { BRAND, MARK_CHEVRON, MARK_FACET, MARK_STROKE, MARK_VIEWBOX } from '@/components/brand/logoPaths';
@@ -11,13 +11,22 @@ import { finishIntro, markIntroPlaying, shouldPlayIntro } from './introState';
  * a flare, the wordmark and tagline, then the camera pushes through the mark
  * into the homepage. Skippable at any point (button, Escape, Enter).
  */
-export function FilmIntro() {
+type Props = {
+  /** 'full' is the ~9 s homepage film; 'short' (~4 s) and 'brief' (~2.6 s) open other pages. */
+  length?: 'full' | 'short' | 'brief';
+  /** Title under the mark; defaults to the Kurova wordmark. */
+  title?: ReactNode;
+  tagline?: string;
+};
+
+export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyond limits.' }: Props) {
   const [show] = useState(() => {
     const play = shouldPlayIntro();
     if (play) markIntroPlaying();
     return play;
   });
   const [gone, setGone] = useState(false);
+  const full = length === 'full';
   const root = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
 
@@ -34,46 +43,55 @@ export function FilmIntro() {
       setGone(true);
     };
 
+    // Seconds into the film for each beat; shorter films skip the "presents" card.
+    const k = length === 'brief' ? 0.42 : length === 'short' ? 0.55 : 1;
+    const at = (sec: number) => (full ? sec : Math.max(0.15, (sec - 2.4) * k + 0.25));
+    const d = (sec: number) => (full ? sec : sec * Math.max(k, 0.6));
+
     const t = gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: end });
     tl.current = t;
-    t.set(q('[data-stroke]'), { strokeDasharray: 1, strokeDashoffset: 1 })
-      .set(q('[data-fill]'), { opacity: 0 })
-      // Projector line
-      .fromTo(q('[data-line]'), { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 1.3, ease: 'expo.inOut' }, 0.3)
-      .fromTo(
-        q('[data-presents]'),
-        { opacity: 0, filter: 'blur(10px)', letterSpacing: '0.6em' },
-        { opacity: 1, filter: 'blur(0px)', letterSpacing: '0.32em', duration: 1.4 },
-        1.0,
-      )
-      .to(q('[data-presents]'), { opacity: 0, filter: 'blur(8px)', duration: 0.7, ease: 'power2.in' }, 2.35)
-      .to(q('[data-line]'), { scaleY: 40, opacity: 0, duration: 0.9, ease: 'power2.in' }, 2.4)
+    t.set(q('[data-stroke]'), { strokeDasharray: 1, strokeDashoffset: 1 }).set(q('[data-fill]'), { opacity: 0 });
+    if (full) {
+      t.fromTo(q('[data-line]'), { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 1.3, ease: 'expo.inOut' }, 0.3)
+        .fromTo(
+          q('[data-presents]'),
+          { opacity: 0, filter: 'blur(10px)', letterSpacing: '0.6em' },
+          { opacity: 1, filter: 'blur(0px)', letterSpacing: '0.32em', duration: 1.4 },
+          1.0,
+        )
+        .to(q('[data-presents]'), { opacity: 0, filter: 'blur(8px)', duration: 0.7, ease: 'power2.in' }, 2.35)
+        .to(q('[data-line]'), { scaleY: 40, opacity: 0, duration: 0.9, ease: 'power2.in' }, 2.4);
+    } else {
+      t.fromTo(q('[data-line]'), { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.5, ease: 'expo.out' }, 0)
+        .to(q('[data-line]'), { scaleY: 40, opacity: 0, duration: 0.5, ease: 'power2.in' }, 0.35);
+    }
+    t
       // The mark is drawn in light, then filled
-      .to(q('[data-stroke]'), { strokeDashoffset: 0, duration: 1.7, ease: 'power2.inOut', stagger: 0.22 }, 2.6)
-      .fromTo(q('[data-mark]'), { scale: 0.86, rotateY: -28 }, { scale: 1, rotateY: 0, duration: 3.2, ease: 'power2.out' }, 2.6)
-      .to(q('[data-fill]'), { opacity: 1, duration: 1.0, stagger: 0.12 }, 4.1)
-      .to(q('[data-stroke]'), { opacity: 0, duration: 0.8 }, 4.5)
-      .fromTo(q('[data-glow]'), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 1.6 }, 4.0)
+      .to(q('[data-stroke]'), { strokeDashoffset: 0, duration: d(1.7), ease: 'power2.inOut', stagger: d(0.22) }, at(2.6))
+      .fromTo(q('[data-mark]'), { scale: 0.86, rotateY: -28 }, { scale: 1, rotateY: 0, duration: d(3.2), ease: 'power2.out' }, at(2.6))
+      .to(q('[data-fill]'), { opacity: 1, duration: d(1.0), stagger: d(0.12) }, at(4.1))
+      .to(q('[data-stroke]'), { opacity: 0, duration: d(0.8) }, at(4.5))
+      .fromTo(q('[data-glow]'), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: d(1.6) }, at(4.0))
       // Anamorphic flare sweeps across
-      .fromTo(q('[data-sweep]'), { xPercent: -160, opacity: 0 }, { xPercent: 160, opacity: 1, duration: 1.1, ease: 'power2.inOut' }, 5.0)
-      .fromTo(q('[data-flare]'), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.5, ease: 'power2.out' }, 5.2)
-      .to(q('[data-flare]'), { opacity: 0, duration: 0.9 }, 5.75)
-      // Wordmark and tagline
-      .fromTo(q('[data-wordmark]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.1, ease: 'expo.inOut' }, 5.4)
+      .fromTo(q('[data-sweep]'), { xPercent: -160, opacity: 0 }, { xPercent: 160, opacity: 1, duration: d(1.1), ease: 'power2.inOut' }, at(5.0))
+      .fromTo(q('[data-flare]'), { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: d(0.5), ease: 'power2.out' }, at(5.2))
+      .to(q('[data-flare]'), { opacity: 0, duration: d(0.9) }, at(5.75))
+      // Title and tagline
+      .fromTo(q('[data-wordmark]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: d(1.1), ease: 'expo.inOut' }, at(5.4))
       .fromTo(
         q('[data-tag] span'),
         { opacity: 0, y: 14, filter: 'blur(12px)' },
-        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.0, stagger: 0.14 },
-        6.4,
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: d(1.0), stagger: d(0.14) },
+        at(6.4),
       )
-      .addLabel('out', 7.9)
-      // Push through the mark into the site
+      .addLabel('out', at(7.9))
+      // Push through the mark into the page
       .to(q('[data-tag], [data-wordmark]'), { opacity: 0, y: -10, filter: 'blur(8px)', duration: 0.6, ease: 'power2.in' }, 'out')
-      .to(q('[data-mark]'), { scale: 9, opacity: 0, filter: 'blur(6px)', duration: 1.3, ease: 'expo.in' }, 'out+=0.1')
-      .to(q('[data-glow]'), { scale: 3, opacity: 0, duration: 1.2, ease: 'power2.in' }, 'out+=0.1')
-      .to(q('[data-bar="top"]'), { yPercent: -100, duration: 1.0, ease: 'expo.inOut' }, 'out+=0.6')
-      .to(q('[data-bar="bottom"]'), { yPercent: 100, duration: 1.0, ease: 'expo.inOut' }, 'out+=0.6')
-      .to(q('[data-backdrop]'), { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, 'out+=0.75')
+      .to(q('[data-mark]'), { scale: 9, opacity: 0, filter: 'blur(6px)', duration: full ? 1.3 : 1, ease: 'expo.in' }, 'out+=0.1')
+      .to(q('[data-glow]'), { scale: 3, opacity: 0, duration: 1.1, ease: 'power2.in' }, 'out+=0.1')
+      .to(q('[data-bar="top"]'), { yPercent: -100, duration: 1.0, ease: 'expo.inOut' }, full ? 'out+=0.6' : 'out+=0.4')
+      .to(q('[data-bar="bottom"]'), { yPercent: 100, duration: 1.0, ease: 'expo.inOut' }, full ? 'out+=0.6' : 'out+=0.4')
+      .to(q('[data-backdrop]'), { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, full ? 'out+=0.75' : 'out+=0.5')
       .to(q('[data-ui]'), { opacity: 0, duration: 0.4 }, 'out');
 
     const onKey = (e: KeyboardEvent) => {
@@ -86,6 +104,7 @@ export function FilmIntro() {
       html.style.overflow = '';
       finishIntro();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
   function skip() {
@@ -120,7 +139,7 @@ export function FilmIntro() {
         data-presents
         className="absolute inset-x-0 top-[calc(50%-3rem)] text-center font-display text-sm text-white/80 opacity-0 md:text-base"
       >
-        Kurova AI presents
+        {full ? 'Kurova AI presents' : ''}
       </p>
 
       {/* Mark, wordmark and tagline */}
@@ -167,12 +186,14 @@ export function FilmIntro() {
         </div>
 
         <div data-wordmark className="mt-10 text-[clamp(1.5rem,4.2vw,2.6rem)]" style={{ clipPath: 'inset(0 100% 0 0)' }}>
-          <Wordmark />
+          {title ?? <Wordmark />}
         </div>
         <p data-tag className="mt-5 flex gap-[0.35em] font-display text-[clamp(1rem,2.2vw,1.35rem)] text-white/75">
-          <span className="opacity-0">Intelligence</span>
-          <span className="opacity-0">beyond</span>
-          <span className="opacity-0">limits.</span>
+          {tagline.split(' ').map((w, i) => (
+            <span key={`${w}-${i}`} className="opacity-0">
+              {w}
+            </span>
+          ))}
         </p>
       </div>
 
@@ -189,7 +210,7 @@ export function FilmIntro() {
           Skip intro
         </button>
       </div>
-      <span className="sr-only">Kurova AI. Intelligence beyond limits.</span>
+      <span className="sr-only">{tagline}</span>
     </div>,
     document.body,
   );

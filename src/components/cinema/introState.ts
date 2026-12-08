@@ -2,12 +2,10 @@
  * Coordinates the opening film with the homepage: the hero's own load
  * sequence waits until the intro has handed over, so the two never overlap.
  */
-const STORAGE_KEY = 'kurova:intro-seen';
-
 let playing = false;
 const doneListeners = new Set<() => void>();
 
-/** Whether the intro should play on this visit. */
+/** Whether the intro should play now: every visit, except deep links and reduced motion. */
 export function shouldPlayIntro(): boolean {
   if (typeof window === 'undefined') return false;
   try {
@@ -17,7 +15,7 @@ export function shouldPlayIntro(): boolean {
     // Deep links (/#contact) go straight to their section.
     if (window.location.hash && window.location.hash !== '#top') return false;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-    return window.localStorage.getItem(STORAGE_KEY) !== '1';
+    return true;
   } catch {
     return false;
   }
@@ -35,11 +33,6 @@ export function isIntroPlaying() {
 export function finishIntro() {
   if (!playing) return;
   playing = false;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, '1');
-  } catch {
-    // private mode: the intro may play again next visit, which is fine
-  }
   doneListeners.forEach((fn) => fn());
   doneListeners.clear();
 }

@@ -8,7 +8,7 @@ import { LinkButton } from '@/components/ui/Button';
 import { CoreFallback } from '@/components/three/CoreFallback';
 import { FeatureGlyph } from '@/components/sections/FeatureGlyph';
 import { useCinema } from '@/hooks/useCinema';
-import { LetterboxOpen } from '@/components/cinema/Letterbox';
+import { FilmIntro } from '@/components/cinema/FilmIntro';
 
 const skilltwin = products.find((p) => p.slug === 'skilltwin')!;
 
@@ -49,7 +49,7 @@ const limits = [
 export default function SkillTwinLanding() {
   const { user } = useAuth();
   const root = useRef<HTMLDivElement>(null);
-  useCinema(root, [], { delay: 0.75 });
+  useCinema(root, [], { delay: 0.1 });
   usePageMeta({
     title: 'SkillTwin AI — Your AI-powered career operating system',
     description: skilltwin.description,
@@ -57,7 +57,11 @@ export default function SkillTwinLanding() {
 
   return (
     <div ref={root}>
-      <LetterboxOpen />
+      <FilmIntro
+        length="short"
+        tagline="Your AI-powered career operating system."
+        title={<span className="font-display text-[1.35em] font-semibold tracking-[-0.03em] text-white">SkillTwin AI</span>}
+      />
       <section className="relative overflow-hidden pb-24 pt-36 md:pb-32 md:pt-44">
         <CoreFallback className="cine-drift pointer-events-none absolute -right-24 top-10 h-[520px] w-[520px] opacity-50 md:right-[4vw] md:top-24 md:opacity-80" />
         <div className="container-k relative">
