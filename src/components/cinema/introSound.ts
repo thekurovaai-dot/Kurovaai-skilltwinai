@@ -15,24 +15,6 @@ export type Beats = {
   out: number;
 };
 
-const PREF_KEY = 'kurova:sound';
-
-export function soundPreferred(): boolean {
-  try {
-    return window.localStorage.getItem(PREF_KEY) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-export function setSoundPreferred(on: boolean) {
-  try {
-    window.localStorage.setItem(PREF_KEY, on ? 'on' : 'off');
-  } catch {
-    // ignore
-  }
-}
-
 type Ctor = typeof AudioContext;
 
 export class IntroScore {
@@ -55,10 +37,11 @@ export class IntroScore {
   private constructor(ctx: AudioContext) {
     this.ctx = ctx;
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.ratio.value = 4;
+    comp.threshold.value = -20;
+    comp.ratio.value = 3;
+    comp.knee.value = 12;
     this.master = ctx.createGain();
-    this.master.gain.value = 0.8;
+    this.master.gain.value = 0.7;
     this.master.connect(comp).connect(ctx.destination);
     this.bus = this.newBus();
     const len = ctx.sampleRate * 2;
@@ -146,161 +129,129 @@ export class IntroScore {
     return src;
   }
 
+  // A soft, airy bed: two sines a fifth apart, gently filtered.
   private drone(start: number, dur: number) {
     const c = this.ctx;
     const g = c.createGain();
     const lp = c.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 220;
-    for (const [f, type] of [
-      [55, 'sine'],
-      [55.4, 'sawtooth'],
-      [82.4, 'sine'],
-    ] as const) {
+    lp.frequency.value = 900;
+    for (const f of [110, 164.8, 220.4]) {
       const o = c.createOscillator();
-      o.type = type;
+      o.type = 'sine';
       o.frequency.value = f;
       o.connect(lp);
       o.start(start);
       o.stop(start + dur + 0.2);
     }
     lp.connect(g).connect(this.bus);
-    this.env(g, start, 1.2, 0.12, Math.max(0.1, dur - 2.2), 1.0);
+    this.env(g, start, 1.6, 0.022, Math.max(0.1, dur - 2.8), 1.2);
   }
 
+  // Air movement: filtered noise that breathes past, never harsh.
   private whoosh(start: number, dur: number, from: number, to: number, peak: number) {
     const c = this.ctx;
     const bp = c.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.Q.value = 1.4;
+    bp.Q.value = 0.8;
     bp.frequency.setValueAtTime(from, start);
-    bp.frequency.exponentialRampToValueAtTime(to, start + dur * 0.7);
-    bp.frequency.exponentialRampToValueAtTime(from * 0.8, start + dur);
+    bp.frequency.exponentialRampToValueAtTime(Math.min(to, 3000), start + dur * 0.6);
+    bp.frequency.exponentialRampToValueAtTime(from, start + dur);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 4000;
     const g = c.createGain();
-    this.noiseSource(start, dur).connect(bp).connect(g).connect(this.bus);
-    this.env(g, start, dur * 0.55, peak, 0.01, dur * 0.45);
+    this.noiseSource(start, dur).connect(bp).connect(lp).connect(g).connect(this.bus);
+    this.env(g, start, dur * 0.5, peak * 0.4, 0.01, dur * 0.5);
   }
 
+  // A gentle swell while the mark is drawn: a sine glide with soft air.
   private riser(start: number, dur: number) {
     const c = this.ctx;
     const g = c.createGain();
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.Q.value = 6;
-    lp.frequency.setValueAtTime(200, start);
-    lp.frequency.exponentialRampToValueAtTime(3200, start + dur);
-    for (const detune of [-12, 0, 9]) {
-      const o = c.createOscillator();
-      o.type = 'sawtooth';
-      o.detune.value = detune;
-      o.frequency.setValueAtTime(110, start);
-      o.frequency.exponentialRampToValueAtTime(220, start + dur);
-      o.connect(lp);
-      o.start(start);
-      o.stop(start + dur + 0.1);
-    }
-    const n = c.createGain();
-    n.gain.value = 0.35;
-    this.noiseSource(start, dur).connect(n).connect(lp);
-    lp.connect(g).connect(this.bus);
-    g.gain.setValueAtTime(0.0001, start);
-    g.gain.exponentialRampToValueAtTime(0.09, start + dur * 0.95);
-    g.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.08);
-  }
-
-  private impact(start: number, scale: number) {
-    const c = this.ctx;
-    // Sub boom with a pitch drop
     const o = c.createOscillator();
     o.type = 'sine';
-    o.frequency.setValueAtTime(95, start);
-    o.frequency.exponentialRampToValueAtTime(34, start + 1.2);
+    o.frequency.setValueAtTime(330, start);
+    o.frequency.exponentialRampToValueAtTime(660, start + dur);
+    o.connect(g).connect(this.bus);
+    o.start(start);
+    o.stop(start + dur + 0.1);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(0.018, start + dur * 0.95);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur + 0.08);
+    this.whoosh(start, dur + 0.05, 500, 2500, 0.1);
+  }
+
+  // The reveal: a soft low thump with a clean bell on top.
+  private impact(start: number, scale: number) {
+    const c = this.ctx;
+    const o = c.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(72, start);
+    o.frequency.exponentialRampToValueAtTime(48, start + 0.6);
     const g = c.createGain();
     o.connect(g).connect(this.bus);
     o.start(start);
-    o.stop(start + 2.6);
-    this.env(g, start, 0.01, 0.75 * scale, 0.05, 2.3);
-    // Body: a low "braam" chord
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(1400, start);
-    lp.frequency.exponentialRampToValueAtTime(180, start + 2.4);
-    const bg = c.createGain();
-    for (const f of [55, 82.4, 110, 164.8]) {
-      const s = c.createOscillator();
-      s.type = 'sawtooth';
-      s.frequency.value = f;
-      s.connect(lp);
-      s.start(start);
-      s.stop(start + 2.8);
-    }
-    lp.connect(bg).connect(this.bus);
-    this.env(bg, start, 0.02, 0.16 * scale, 0.1, 2.5);
-    // Transient crack
-    const hp = c.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 900;
-    const ng = c.createGain();
-    this.noiseSource(start, 0.4).connect(hp).connect(ng).connect(this.bus);
-    this.env(ng, start, 0.003, 0.3 * scale, 0.01, 0.35);
+    o.stop(start + 1.2);
+    this.env(g, start, 0.015, 0.2 * scale, 0.02, 0.9);
+    this.bell(start + 0.02, [659.3, 987.8], 0.05 * scale, 2.4);
   }
 
-  private shimmer(start: number, peak: number, freqs: number[]) {
+  private bell(start: number, freqs: number[], peak: number, ring: number) {
     const c = this.ctx;
     freqs.forEach((f, i) => {
-      const t = start + i * 0.07;
-      const o = c.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = f;
-      const trem = c.createOscillator();
-      trem.frequency.value = 7 + i;
-      const tg = c.createGain();
-      tg.gain.value = 0.3;
-      const g = c.createGain();
-      trem.connect(tg).connect(g.gain);
-      o.connect(g).connect(this.bus);
-      o.start(t);
-      trem.start(t);
-      o.stop(t + 2.4);
-      trem.stop(t + 2.4);
-      this.env(g, t, 0.02, peak / freqs.length, 0.05, 2.2);
+      for (const [mult, amp] of [
+        [1, 1],
+        [2.76, 0.25],
+      ] as const) {
+        const o = c.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f * mult;
+        const g = c.createGain();
+        o.connect(g).connect(this.bus);
+        const t = start + i * 0.05;
+        o.start(t);
+        o.stop(t + ring + 0.2);
+        this.env(g, t, 0.005, (peak * amp) / freqs.length, 0.01, ring * (mult > 1 ? 0.4 : 1));
+      }
     });
   }
 
+  private shimmer(start: number, peak: number, freqs: number[]) {
+    this.bell(start, freqs, peak * 0.3, 1.8);
+  }
+
+  // A calm, open chord under the title.
   private pad(start: number, dur: number) {
     const c = this.ctx;
     const lp = c.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(600, start);
-    lp.frequency.linearRampToValueAtTime(2200, start + dur);
+    lp.frequency.setValueAtTime(900, start);
+    lp.frequency.linearRampToValueAtTime(1800, start + dur);
     const g = c.createGain();
-    // A-major add9 voicing: open and hopeful
-    for (const f of [220, 277.2, 329.6, 493.9, 659.3]) {
-      for (const detune of [-7, 7]) {
-        const o = c.createOscillator();
-        o.type = 'triangle';
-        o.frequency.value = f;
-        o.detune.value = detune;
-        o.connect(lp);
-        o.start(start);
-        o.stop(start + dur + 0.5);
-      }
+    for (const f of [220, 329.6, 440, 493.9, 659.3]) {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      o.connect(lp);
+      o.start(start);
+      o.stop(start + dur + 0.5);
     }
     lp.connect(g).connect(this.bus);
-    this.env(g, start, 0.9, 0.06, Math.max(0.1, dur - 1.6), 0.8);
+    this.env(g, start, 1.0, 0.028, Math.max(0.1, dur - 1.8), 0.8);
   }
 
   private outro(start: number) {
-    this.whoosh(start, 1.3, 180, 3800, 0.32);
+    this.whoosh(start, 1.2, 300, 2600, 0.14);
     const c = this.ctx;
     const o = c.createOscillator();
     o.type = 'sine';
-    o.frequency.setValueAtTime(70, start + 0.5);
-    o.frequency.exponentialRampToValueAtTime(28, start + 2.0);
+    o.frequency.setValueAtTime(64, start + 0.5);
+    o.frequency.exponentialRampToValueAtTime(42, start + 1.6);
     const g = c.createGain();
     o.connect(g).connect(this.bus);
     o.start(start + 0.5);
-    o.stop(start + 2.6);
-    this.env(g, start + 0.5, 0.05, 0.55, 0.1, 1.8);
+    o.stop(start + 2.2);
+    this.env(g, start + 0.5, 0.05, 0.12, 0.05, 1.2);
   }
 }
