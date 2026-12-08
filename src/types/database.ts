@@ -33,7 +33,9 @@ export type ActivityEvent =
   | 'milestone_completed'
   | 'resume_uploaded'
   | 'resume_analyzed'
-  | 'assistant_conversation_started';
+  | 'assistant_conversation_started'
+  | 'subscription_started'
+  | 'subscription_canceled';
 export type ContactTopic = 'general' | 'skilltwin' | 'partnership' | 'careers' | 'press';
 
 export type CountryRow = { code: string; name: string; currency_code: string | null; created_at: string };
@@ -218,19 +220,23 @@ export type SubscriptionPlanRow = {
   features: Json;
   is_default: boolean;
   is_active: boolean;
+  tier: 'free' | 'pro' | 'premium';
+  trial_days: number;
+  sort_order: number;
 } & Timestamps;
 
 export type SubscriptionRow = {
   id: string;
   user_id: string;
   plan_id: string;
-  status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired';
+  status: 'incomplete' | 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired';
   provider: string;
   provider_customer_id: string | null;
   provider_subscription_id: string | null;
   current_period_start: string;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  trial_end: string | null;
 } & Timestamps;
 
 export type PaymentTransactionRow = {
@@ -355,10 +361,10 @@ export type Database = {
         ResumeRow,
         Opt<ResumeRow, 'id' | 'status' | 'parsed_text' | 'extracted_skills' | 'analysis' | 'score' | 'error' | 'model' | 'analyzed_at' | 'created_at' | 'updated_at'>
       >;
-      subscription_plans: Table<SubscriptionPlanRow, Opt<SubscriptionPlanRow, 'description' | 'price_minor' | 'currency' | 'billing_interval' | 'limits' | 'features' | 'is_default' | 'is_active' | 'created_at' | 'updated_at'>>;
+      subscription_plans: Table<SubscriptionPlanRow, Opt<SubscriptionPlanRow, 'description' | 'price_minor' | 'currency' | 'billing_interval' | 'limits' | 'features' | 'is_default' | 'is_active' | 'tier' | 'trial_days' | 'sort_order' | 'created_at' | 'updated_at'>>;
       subscriptions: Table<
         SubscriptionRow,
-        Opt<SubscriptionRow, 'id' | 'status' | 'provider' | 'provider_customer_id' | 'provider_subscription_id' | 'current_period_start' | 'current_period_end' | 'cancel_at_period_end' | 'created_at' | 'updated_at'>
+        Opt<SubscriptionRow, 'id' | 'status' | 'provider' | 'provider_customer_id' | 'provider_subscription_id' | 'current_period_start' | 'current_period_end' | 'cancel_at_period_end' | 'trial_end' | 'created_at' | 'updated_at'>
       >;
       payment_transactions: Table<PaymentTransactionRow, Opt<PaymentTransactionRow, 'id' | 'subscription_id' | 'description' | 'metadata' | 'created_at'>>;
       usage_limits: Table<UsageLimitRow, Opt<UsageLimitRow, 'id' | 'used' | 'updated_at'>>;

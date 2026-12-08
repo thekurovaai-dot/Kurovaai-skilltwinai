@@ -113,6 +113,10 @@ export function TermsOfService() {
         </ul>
       </section>
       <section>
+        <h2>Paid plans</h2>
+        <p>Pro and Premium are subscriptions billed monthly or yearly in Indian rupees through Razorpay. A first paid plan starts with a 7-day free trial; the first payment is taken when the trial ends unless you cancel before then. Plans renew automatically until cancelled. Cancellation and refunds are covered in the <Link to="/refunds">Cancellation &amp; Refund Policy</Link>.</p>
+      </section>
+      <section>
         <h2>Availability and changes</h2>
         <p>We work to keep the service available but cannot guarantee it will be uninterrupted. We may change or discontinue features and will update these terms when we do; continued use after an update means you accept the revised terms.</p>
       </section>
@@ -127,6 +131,41 @@ export function TermsOfService() {
       <section>
         <h2>Contact</h2>
         <p>Questions about these terms can be sent through our <Link to="/#contact">contact form</Link>.</p>
+      </section>
+    </LegalShell>
+  );
+}
+
+export function RefundPolicy() {
+  usePageMeta({ title: 'Cancellation & Refund Policy', description: 'How cancelling a SkillTwin AI plan works and when payments are refunded.' });
+  return (
+    <LegalShell
+      title="Cancellation & Refund Policy"
+      intro="This policy explains how to cancel a paid SkillTwin AI plan (Pro or Premium) and when a payment can be refunded."
+    >
+      <section>
+        <h2>Free trial</h2>
+        <p>Your first paid plan starts with a 7-day free trial. Razorpay may place a small refundable authorisation on your payment method to confirm it. If you cancel during the trial, you are not charged and your account returns to the Free plan straight away.</p>
+      </section>
+      <section>
+        <h2>Cancelling a plan</h2>
+        <p>You can cancel at any time from Plan &amp; billing in the app. After cancelling you keep your plan until the end of the period you have already paid for, then move to the Free plan. You will not be charged again. Your data stays in your account.</p>
+      </section>
+      <section>
+        <h2>Refunds</h2>
+        <ul>
+          <li>Payments for a billing period that has started are not refunded for partial use, but cancelling stops all future charges.</li>
+          <li>If you were charged twice, charged after cancelling, or charged because of an error on our side, contact us within 30 days and we will refund the amount in full.</li>
+          <li>Approved refunds go back to the original payment method through Razorpay, usually within 5–7 working days, depending on your bank.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Failed payments</h2>
+        <p>If a renewal payment fails, Razorpay retries it. Until it succeeds your account uses the Free plan limits. If it keeps failing the plan ends and nothing further is charged.</p>
+      </section>
+      <section>
+        <h2>Contact</h2>
+        <p>For any billing question or refund request, use our <Link to="/#contact">contact form</Link> and include the payment ID shown on your Plan &amp; billing page.</p>
       </section>
     </LegalShell>
   );

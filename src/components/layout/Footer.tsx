@@ -143,6 +143,9 @@ export function Footer() {
               <li>
                 <Link to="/terms" className="text-fog hover:text-ink">Terms of Service</Link>
               </li>
+              <li>
+                <Link to="/refunds" className="text-fog hover:text-ink">Cancellation &amp; Refunds</Link>
+              </li>
             </ul>
           </div>
         </nav>

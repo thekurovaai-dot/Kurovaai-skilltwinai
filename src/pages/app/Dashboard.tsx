@@ -45,6 +45,8 @@ const activityText: Record<ActivityEvent, string> = {
   resume_uploaded: 'Uploaded a résumé',
   resume_analyzed: 'Analysed a résumé',
   assistant_conversation_started: 'Started a conversation with the assistant',
+  subscription_started: 'Started a paid plan',
+  subscription_canceled: 'Cancelled the paid plan',
 };
 
 function greeting() {

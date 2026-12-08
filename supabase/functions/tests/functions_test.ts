@@ -242,3 +242,48 @@ Deno.test('CORS allows the x-region header that supabase-js adds for a pinned re
   const odd = new Request('https://example.test/', { headers: { 'access-control-request-headers': 'x-a;<script>' } });
   assertEquals(corsHeaders(odd)['Access-Control-Allow-Headers'], plain);
 });
+
+Deno.test('Razorpay checkout signature: valid passes, tampered fails', async () => {
+  const { verifyCheckoutSignature } = await import('../_shared/razorpay.ts');
+  const secret = 'test_secret';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const raw = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('pay_123|sub_456'));
+  const sig = Array.from(new Uint8Array(raw), (b) => b.toString(16).padStart(2, '0')).join('');
+  assert(await verifyCheckoutSignature('pay_123', 'sub_456', sig, secret));
+  assert(!(await verifyCheckoutSignature('pay_123', 'sub_999', sig, secret)));
+  assert(!(await verifyCheckoutSignature('pay_123', 'sub_456', sig, 'other_secret')));
+});
+
+Deno.test('Razorpay webhook signature covers the raw body', async () => {
+  const { verifyWebhookSignature } = await import('../_shared/razorpay.ts');
+  const body = '{"event":"subscription.charged"}';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('whsec'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body))), (b) => b.toString(16).padStart(2, '0')).join('');
+  assert(await verifyWebhookSignature(body, sig, 'whsec'));
+  assert(!(await verifyWebhookSignature(body + ' ', sig, 'whsec')));
+});
+
+Deno.test('Razorpay status maps to ours; a future start is a trial', async () => {
+  const { mapStatus } = await import('../_shared/razorpay.ts');
+  const now = 1_800_000_000;
+  assertEquals(mapStatus({ status: 'created', start_at: null }, now), 'incomplete');
+  assertEquals(mapStatus({ status: 'authenticated', start_at: now + 86400 }, now), 'trialing');
+  assertEquals(mapStatus({ status: 'authenticated', start_at: null }, now), 'active');
+  assertEquals(mapStatus({ status: 'active', start_at: null }, now), 'active');
+  assertEquals(mapStatus({ status: 'halted', start_at: null }, now), 'past_due');
+  assertEquals(mapStatus({ status: 'cancelled', start_at: null }, now), 'canceled');
+  assertEquals(mapStatus({ status: 'completed', start_at: null }, now), 'expired');
+});
+
+Deno.test('Billing reports clearly when Razorpay keys are missing', async () => {
+  const { razorpayConfig } = await import('../_shared/razorpay.ts');
+  let code = '';
+  try {
+    razorpayConfig(() => undefined);
+  } catch (e) {
+    code = (e as { code: string }).code;
+  }
+  assertEquals(code, 'billing_not_configured');
+  assertEquals(razorpayConfig((n) => (n === 'RAZORPAY_KEY_ID' ? 'rzp_live_x' : 'y')).mode, 'live');
+  assertEquals(razorpayConfig((n) => (n === 'RAZORPAY_KEY_ID' ? 'rzp_test_x' : 'y')).mode, 'test');
+});

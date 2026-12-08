@@ -12,8 +12,7 @@ import {
   MessageSquare,
   Route as RouteIcon,
   UserRound,
-  X,
-} from 'lucide-react';
+  X, CreditCard } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useProfile } from '@/features/skilltwin/api';
 import { configurationMessage } from '@/lib/supabase';
@@ -32,6 +31,7 @@ const nav = [
   { to: '/app/assistant', label: 'Assistant', Icon: MessageSquare },
   { to: '/app/resume', label: 'Résumé', Icon: FileText },
   { to: '/app/profile', label: 'Profile', Icon: UserRound },
+  { to: '/app/billing', label: 'Plan & billing', Icon: CreditCard },
 ];
 
 function FullScreen({ children }: { children: React.ReactNode }) {

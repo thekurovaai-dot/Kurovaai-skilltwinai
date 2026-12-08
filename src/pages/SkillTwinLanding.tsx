@@ -1,5 +1,5 @@
 import { Fragment, useRef } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Database, FileLock2, KeyRound, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -13,6 +13,8 @@ import { FilmFrame } from '@/components/cinema/FilmFrame';
 import { WarpField } from '@/components/cinema/WarpField';
 import { Portal } from '@/components/cinema/Portal';
 import { Chapter } from '@/components/cinema/Chapter';
+import { PricingTable } from '@/components/billing/PricingTable';
+import { usePlans } from '@/features/billing/api';
 
 const skilltwin = products.find((p) => p.slug === 'skilltwin')!;
 
@@ -52,6 +54,8 @@ const limits = [
 
 export default function SkillTwinLanding() {
   const { user } = useAuth();
+  const plans = usePlans();
+  const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
   useCinema(root, [], { delay: 0.1 });
   usePageMeta({
@@ -132,23 +136,28 @@ export default function SkillTwinLanding() {
         </Fragment>
       ))}
 
-      <section className="border-t border-line py-24 md:py-32" data-scene-name="Free to use" data-scene-tone="242 166 90">
-        <div data-shot className="container-k grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Free to use</h2>
-            <p className="mt-4 max-w-md leading-relaxed text-fog">
-              Every SkillTwin AI feature is included on the Free plan. AI features have daily limits that reset at midnight UTC; your
-              current usage is always visible in the app.
+      <section id="pricing" className="border-t border-line py-24 md:py-32" data-scene-name="Plans" data-scene-tone="242 166 90">
+        <div data-shot className="container-k">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 data-cine-title className="font-display text-3xl font-medium tracking-[-0.02em] md:text-4xl">Start free. Go further when you need to.</h2>
+            <p className="mt-4 leading-relaxed text-fog">
+              Every plan includes every SkillTwin AI feature. Paid plans raise the daily AI limits and start with a 7-day free trial.
             </p>
           </div>
-          <dl data-wipe className="divide-y divide-line rounded-lg border border-line lg:col-span-6 lg:col-start-7">
-            {limits.map((l) => (
-              <div key={l.label} className="flex items-baseline justify-between gap-6 px-6 py-4">
-                <dt className="text-fog">{l.label}</dt>
-                <dd className="font-display text-lg text-ink">{l.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-12">
+            {plans.data?.length ? (
+              <PricingTable plans={plans.data} signedIn={!!user} onChoose={(id) => navigate(`/app/billing?plan=${id}`)} />
+            ) : (
+              <dl className="mx-auto max-w-xl divide-y divide-line rounded-lg border border-line">
+                {limits.map((l) => (
+                  <div key={l.label} className="flex items-baseline justify-between gap-6 px-6 py-4">
+                    <dt className="text-fog">{l.label}</dt>
+                    <dd className="font-display text-lg text-ink">{l.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
         </div>
       </section>
 
