@@ -1,5 +1,6 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
+import { Select } from './Select';
 
 const control =
   'w-full rounded-md border border-line-strong bg-white/[0.03] px-3.5 text-sm text-ink placeholder:text-mist transition-colors hover:border-white/25 focus:border-ember/70 focus:bg-white/[0.05] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-danger/70';
@@ -83,29 +84,32 @@ export const TextArea = forwardRef<HTMLTextAreaElement, BaseProps & TextareaHTML
   );
 });
 
-export const SelectField = forwardRef<HTMLSelectElement, BaseProps & SelectHTMLAttributes<HTMLSelectElement>>(function SelectField(
-  { label, hint, error, wrapperClassName, className, id, required, children, ...rest },
+/**
+ * Select with the app's own dark listbox (see ./Select). Same props as a
+ * native select: <option> children and onChange with e.target.value.
+ */
+export const SelectField = forwardRef<HTMLButtonElement, BaseProps & SelectHTMLAttributes<HTMLSelectElement>>(function SelectField(
+  { label, hint, error, wrapperClassName, className, id, required, children, value, onChange, name, disabled },
   ref,
 ) {
   const auto = useId();
   const fid = id ?? auto;
   return (
     <FieldShell label={label} hint={hint} error={error} required={required} id={fid} className={wrapperClassName}>
-      <select
-        ref={ref}
+      <Select
         id={fid}
+        name={name}
+        value={value}
+        onChange={onChange}
         required={required}
-        aria-invalid={!!error}
-        aria-describedby={error ? `${fid}-error` : hint ? `${fid}-hint` : undefined}
-        className={cn(control, 'h-11 appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10', className)}
-        style={{
-          backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-        }}
-        {...rest}
+        disabled={disabled}
+        invalid={!!error}
+        describedBy={error ? `${fid}-error` : hint ? `${fid}-hint` : undefined}
+        className={className}
+        triggerRef={ref}
       >
         {children}
-      </select>
+      </Select>
     </FieldShell>
   );
 });

@@ -1,7 +1,8 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Plus } from 'lucide-react';
 import type { SkillRow } from '@/types/database';
 import { cn } from '@/lib/utils';
+import { Floating } from '@/components/ui/Floating';
 
 /** Finds a catalog skill by name or alias (case-insensitive). */
 export function matchCatalog(catalog: SkillRow[] | undefined, name: string): SkillRow | undefined {
@@ -30,6 +31,7 @@ export function SkillInput({
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const listId = useId();
+  const field = useRef<HTMLInputElement>(null);
   const excluded = useMemo(() => new Set(exclude.map((e) => e.toLowerCase())), [exclude]);
 
   const suggestions = useMemo(() => {
@@ -76,6 +78,7 @@ export function SkillInput({
     <div className="relative">
       <div className="flex gap-2">
         <input
+          ref={field}
           type="text"
           role="combobox"
           aria-expanded={open && suggestions.length > 0}
@@ -104,8 +107,8 @@ export function SkillInput({
           Add
         </button>
       </div>
-      {open && suggestions.length > 0 && (
-        <ul id={listId} role="listbox" className="absolute inset-x-0 top-12 z-20 overflow-hidden rounded-md border border-line-strong bg-surface-2 py-1 shadow-2xl">
+      <Floating anchor={field} open={open && suggestions.length > 0} maxHeight={280}>
+        <ul id={listId} role="listbox" aria-label="Skill suggestions" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
           {suggestions.map((s, i) => (
             <li
               key={s.id}
@@ -124,7 +127,7 @@ export function SkillInput({
             </li>
           ))}
         </ul>
-      )}
+      </Floating>
     </div>
   );
 }
