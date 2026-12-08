@@ -257,13 +257,13 @@ export function AboutExperience() {
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div className="absolute inset-0" aria-hidden>
           {webgl && near ? (
-            <StageBoundary fallback={<StaticBackdrop />}>
-              <Suspense fallback={<StaticBackdrop />}>
+            <StageBoundary fallback={<StaticBackdrop scene={scene} />}>
+              <Suspense fallback={<StaticBackdrop scene={scene} />}>
                 <AboutCanvas compact={compact} still={reduced} active={active} />
               </Suspense>
             </StageBoundary>
           ) : (
-            <StaticBackdrop />
+            <StaticBackdrop scene={scene} />
           )}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgb(2_3_4/0.78)_100%)]" />
           <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#020304] to-transparent" />
@@ -397,11 +397,28 @@ export function AboutExperience() {
 }
 
 /** Shown before the 3D stage loads, and instead of it without WebGL. */
-function StaticBackdrop() {
+/** Glow colours for the still backdrop, one pair per scene (matches the 3D backdrop). */
+const STATIC_TINTS: [string, string][] = [
+  ['rgb(45 212 191 / 0.18)', 'rgb(167 139 250 / 0.14)'],
+  ['rgb(56 189 248 / 0.2)', 'rgb(45 212 191 / 0.12)'],
+  ['rgb(139 92 246 / 0.22)', 'rgb(34 211 238 / 0.12)'],
+  ['rgb(99 102 241 / 0.2)', 'rgb(251 146 60 / 0.16)'],
+  ['rgb(52 211 153 / 0.2)', 'rgb(167 139 250 / 0.14)'],
+  ['rgb(251 146 60 / 0.18)', 'rgb(167 139 250 / 0.12)'],
+];
+
+function StaticBackdrop({ scene = 0 }: { scene?: number }) {
+  const [a, b] = STATIC_TINTS[scene] ?? STATIC_TINTS[0]!;
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#020304]">
-      <div className="absolute right-[-10vw] top-[10vh] h-[80vh] w-[70vw] rounded-full bg-[radial-gradient(closest-side,rgb(45_212_191/0.16),transparent)]" />
-      <div className="absolute bottom-[-20vh] left-[-10vw] h-[70vh] w-[60vw] rounded-full bg-[radial-gradient(closest-side,rgb(167_139_250/0.14),transparent)]" />
+      <div
+        className="absolute right-[-10vw] top-[10vh] h-[80vh] w-[70vw] rounded-full transition-[background] duration-1000"
+        style={{ background: `radial-gradient(closest-side, ${a}, transparent)` }}
+      />
+      <div
+        className="absolute bottom-[-20vh] left-[-10vw] h-[70vh] w-[60vw] rounded-full transition-[background] duration-1000"
+        style={{ background: `radial-gradient(closest-side, ${b}, transparent)` }}
+      />
       <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(rgb(255_255_255/0.35)_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_70%_45%,black,transparent_70%)]" />
       <LogoMark className="absolute right-[12vw] top-1/2 h-[38vh] -translate-y-1/2 opacity-[0.12]" />
     </div>

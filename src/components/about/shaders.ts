@@ -48,6 +48,7 @@ export const particleVertex = /* glsl */ `
   uniform vec3 uMouse;
   uniform float uMouseStrength;
   uniform vec3 uTwinCenter;
+  uniform float uShade;
 
   varying vec3 vBary;
   varying vec3 vColor;
@@ -185,10 +186,19 @@ export const particleVertex = /* glsl */ `
     col = mix(mix(col, WHITE, 0.28), col, 0.3 + 0.7 * rimAmt);
     float bright = mix(0.42, 1.0, rimAmt) + glow;
 
+    // Volume: a key light from the upper left and depth relative to the
+    // structure's centre, so the near side reads brighter than the far side.
+    vec3 n = normalize((modelViewMatrix * vec4(p, 0.0)).xyz + 1e-4);
+    float lambert = max(dot(n, normalize(vec3(-0.55, 0.6, 0.6))), 0.0);
+    float near = clamp((mv.z - cv.z) / uRadius * 0.5 + 0.5, 0.0, 1.0);
+    float lit = (0.38 + 0.8 * lambert) * mix(0.5, 1.22, near);
+    bright *= mix(1.0, lit, uShade);
+    col = mix(col, mix(col * vec3(0.78, 0.86, 1.08), mix(col, WHITE, 0.18), near), uShade * 0.7);
+
     // Depth of field: out-of-focus particles grow, soften and dim.
     float depth = -mv.z;
     float coc = clamp(abs(depth - uFocus) * uAperture, 0.0, 1.0);
-    float size = uSize * (0.55 + aRand.y * 2.1) * (1.0 + coc * 2.8) * (1.0 + max(glow, 0.0) * 0.35);
+    float size = uSize * (0.55 + aRand.y * 2.1) * (1.0 + coc * 2.8) * (1.0 + max(glow, 0.0) * 0.35) * mix(1.0, 0.82 + 0.3 * near, uShade);
 
     float ang = aRand.z * 6.2831 + uTime * (aRand.z - 0.5) * 1.3 * uMotion;
     vec2 corner = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * position.xy;
@@ -273,5 +283,61 @@ export const dustFragment = /* glsl */ `
     vec2 c = gl_PointCoord - 0.5;
     float a = smoothstep(0.5, 0.0, length(c));
     gl_FragColor = vec4(vec3(0.75, 0.9, 1.0), a * vTwinkle * uOpacity);
+  }
+`;
+
+/**
+ * Full-screen backdrop behind the 3D scene. Two soft light pools (one behind
+ * the structure, one across from it) and slow nebula wisps, in colours that
+ * change with each scene.
+ */
+export const backdropVertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = position.xy * 0.5 + 0.5;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+export const backdropFragment = /* glsl */ `
+  uniform vec3 uBase;
+  uniform vec3 uGlowA;
+  uniform vec3 uGlowB;
+  uniform vec2 uCenter;
+  uniform float uAspect;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 7.1; a *= 0.5; }
+    return v;
+  }
+
+  void main() {
+    vec2 q = vec2((vUv.x - 0.5) * uAspect, vUv.y - 0.5);
+    vec2 c = vec2((uCenter.x - 0.5) * uAspect, uCenter.y - 0.5);
+    vec2 o = vec2(-c.x * 0.9, -0.32);
+
+    float a = exp(-pow(length(q - c) / 0.55, 2.0));
+    float b = exp(-pow(length(q - o) / 0.75, 2.0));
+    float wisp = fbm(q * 2.2 + vec2(uTime * 0.012, -uTime * 0.008));
+    float w = smoothstep(0.45, 0.95, wisp);
+
+    vec3 col = uBase;
+    col += uGlowA * a * (0.55 + 0.45 * w);
+    col += uGlowB * b * (0.35 + 0.5 * w);
+    col += mix(uGlowA, uGlowB, vUv.x) * w * 0.05;
+    // Fine grain keeps the gradients from banding.
+    col += (hash(vUv * 913.0 + uTime) - 0.5) * 0.012;
+    gl_FragColor = vec4(col, 1.0);
   }
 `;

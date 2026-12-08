@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { aboutStore } from './aboutStore';
 import { buildFormations, FORMATION_COUNT, type Formations } from './formations';
-import { DESKTOP, MOBILE, type Keyframe } from './scenes';
-import { dustFragment, dustVertex, lineFragment, lineVertex, particleFragment, particleVertex } from './shaders';
+import { ATMOSPHERES, DESKTOP, MOBILE, type Keyframe } from './scenes';
+import { backdropFragment, backdropVertex, dustFragment, dustVertex, lineFragment, lineVertex, particleFragment, particleVertex } from './shaders';
 
 type Props = { compact: boolean; still: boolean; active: boolean };
 
@@ -113,6 +113,7 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
           uMouse: { value: new THREE.Vector3(99, 99, 99) },
           uMouseStrength: { value: 0 },
           uTwinCenter: { value: new THREE.Vector3(...formations.anchors.twinCenter) },
+          uShade: { value: 1 },
         },
         transparent: true,
         depthWrite: false,
@@ -121,6 +122,27 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
       }),
     [still, compact, formations],
   );
+
+  const backdrop = useMemo(() => {
+    const m = new THREE.ShaderMaterial({
+      vertexShader: backdropVertex,
+      fragmentShader: backdropFragment,
+      uniforms: {
+        uBase: { value: new THREE.Color() },
+        uGlowA: { value: new THREE.Color() },
+        uGlowB: { value: new THREE.Color() },
+        uCenter: { value: new THREE.Vector2(0.7, 0.5) },
+        uAspect: { value: 1 },
+        uTime: { value: 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = -10;
+    return mesh;
+  }, []);
 
   const synapses = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -189,6 +211,8 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
   useEffect(
     () => () => {
       particleMaterial.dispose();
+      backdrop.geometry.dispose();
+      (backdrop.material as THREE.Material).dispose();
       [synapses, links].forEach((l) => {
         l.geometry.dispose();
         (l.material as THREE.Material).dispose();
@@ -197,7 +221,7 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
       dust.geometry.dispose();
       (dust.material as THREE.Material).dispose();
     },
-    [particleMaterial, synapses, links, floaters, dust],
+    [particleMaterial, backdrop, synapses, links, floaters, dust],
   );
 
   // Per-frame working state (no allocations inside the loop).
@@ -232,7 +256,7 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
     const k = (x: number, y: number) => x + (y - x) * e;
 
     // Slow rotation; it settles to face the viewer for the ecosystem logo.
-    s.spin += dt * 0.16 * k(a.spin, b.spin) * (still ? 0 : 1);
+    s.spin += dt * 0.24 * k(a.spin, b.spin) * (still ? 0 : 1);
     const eco = bell(s.s, 4, 0.75);
     const faced = Math.round(s.spin / (Math.PI * 2)) * Math.PI * 2;
     const spin = s.spin + (faced - s.spin) * Math.min(1, eco * 1.4);
@@ -241,12 +265,18 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
     const py = still ? 0 : aboutStore.pointer.y;
     lerp3(a.group, b.group, e, g.position);
     g.scale.setScalar(k(a.scale, b.scale));
-    g.rotation.set(k(a.pitch, b.pitch) - py * 0.12 * (1 - eco * 0.6), k(a.yaw, b.yaw) + spin + px * 0.22 * (1 - eco * 0.6), 0);
+    // A slow sway on top of the spin shows the structure's depth from both sides.
+    const sway = still ? 0 : Math.sin(s.time * 0.35) * 0.18 * (1 - eco);
+    g.rotation.set(
+      k(a.pitch, b.pitch) - py * 0.2 * (1 - eco * 0.6) + sway * 0.35,
+      k(a.yaw, b.yaw) + spin + sway + px * 0.4 * (1 - eco * 0.6),
+      0,
+    );
     g.updateMatrixWorld();
 
     lerp3(a.cam, b.cam, e, tmp.cam);
-    tmp.cam.x += px * 0.35;
-    tmp.cam.y += py * 0.22;
+    tmp.cam.x += px * 0.55;
+    tmp.cam.y += py * 0.32;
     camera.position.copy(tmp.cam);
     lerp3(a.look, b.look, e, tmp.look);
     camera.lookAt(tmp.look);
@@ -268,6 +298,25 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
     u.uFocus!.value = camera.position.distanceTo(tmp.world);
     u.uRadius!.value = 2.05 * g.scale.x;
     u.uIntensity!.value = k(a.intensity, b.intensity) * (compact ? 0.4 : 0.5);
+    u.uShade!.value = 1 - eco * 0.7;
+
+    // Backdrop: blend the two scenes' colours and keep the main light pool behind the structure.
+    const bu = (backdrop.material as THREE.ShaderMaterial).uniforms;
+    const i0 = Math.min(Math.floor(s.s), ATMOSPHERES.length - 2);
+    const at = smooth(Math.min(1, Math.max(0, s.s - i0)));
+    const A = ATMOSPHERES[i0]!;
+    const B = ATMOSPHERES[i0 + 1]!;
+    const mixInto = (c: THREE.Color, x: number[], y: number[]) => c.setRGB(x[0]! + (y[0]! - x[0]!) * at, x[1]! + (y[1]! - x[1]!) * at, x[2]! + (y[2]! - x[2]!) * at);
+    mixInto(bu.uBase!.value, A.base, B.base);
+    mixInto(bu.uGlowA!.value, A.glowA, B.glowA);
+    mixInto(bu.uGlowB!.value, A.glowB, B.glowB);
+    tmp.pos.copy(tmp.world).project(camera);
+    const cx = (tmp.pos.x + 1) / 2;
+    const cy = (tmp.pos.y + 1) / 2;
+    bu.uCenter!.value.x += (cx - bu.uCenter!.value.x) * Math.min(1, dt * 4);
+    bu.uCenter!.value.y += (cy - bu.uCenter!.value.y) * Math.min(1, dt * 4);
+    bu.uAspect!.value = size.width / Math.max(1, size.height);
+    bu.uTime!.value = s.time;
 
     (synapses.material as THREE.ShaderMaterial).uniforms.uOpacity!.value = 0.34 * bell(s.s, 1, 0.45);
     (links.material as THREE.ShaderMaterial).uniforms.uOpacity!.value = 0.3 * bell(s.s, 3, 0.45);
@@ -300,6 +349,7 @@ function Stage({ compact, still, quality }: { compact: boolean; still: boolean; 
 
   return (
     <>
+      <primitive object={backdrop} />
       <primitive object={dust} />
       <group ref={shapes}>
         {floaters.map((m) => (
