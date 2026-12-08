@@ -4,6 +4,8 @@ import gsap from 'gsap';
 import { BRAND, MARK_CHEVRON, MARK_FACET, MARK_STROKE, MARK_VIEWBOX } from '@/components/brand/logoPaths';
 import { Wordmark } from '@/components/layout/Logo';
 import { finishIntro, markIntroPlaying, shouldPlayIntro } from './introState';
+import { IntroScore, setSoundPreferred, soundPreferred, type Beats } from './introSound';
+import { Volume2, VolumeX } from 'lucide-react';
 
 /**
  * The opening title sequence, about nine seconds, shown on the first visit:
@@ -29,6 +31,11 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
   const full = length === 'full';
   const root = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
+  const score = useRef<IntroScore | null>(null);
+  const beats = useRef<Beats | null>(null);
+  const scored = useRef(false);
+  /** on: playing; blocked: the browser is waiting for a click; off: muted by the visitor */
+  const [sound, setSound] = useState<'on' | 'blocked' | 'off'>(() => (soundPreferred() ? 'blocked' : 'off'));
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -38,6 +45,7 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
 
     const q = gsap.utils.selector(el);
     const end = () => {
+      score.current?.end();
       html.style.overflow = '';
       finishIntro();
       setGone(true);
@@ -94,12 +102,31 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
       .to(q('[data-backdrop]'), { opacity: 0, duration: 0.9, ease: 'power2.inOut' }, full ? 'out+=0.75' : 'out+=0.5')
       .to(q('[data-ui]'), { opacity: 0, duration: 0.4 }, 'out');
 
+    beats.current = {
+      line: full ? 0.3 : 0,
+      presents: full ? 1.0 : null,
+      draw: at(2.6),
+      drawLength: d(1.7) + d(0.22),
+      fill: at(4.1),
+      flare: at(5.0),
+      title: at(5.4),
+      out: at(7.9),
+    };
+    if (soundPreferred()) startScore();
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Enter') skip();
+      else score.current?.resume();
     };
+    // Any interaction lets the browser start the sound.
+    const onPointer = () => score.current?.resume();
     window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer);
     return () => {
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer);
+      score.current?.silence();
+      score.current?.end(0.2);
       t.kill();
       html.style.overflow = '';
       finishIntro();
@@ -107,11 +134,49 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
+  /** Creates the score and plays it from wherever the film is, once the browser allows audio. */
+  function startScore() {
+    const t = tl.current;
+    if (!t || !beats.current) return;
+    if (!score.current) score.current = IntroScore.create();
+    const sc = score.current;
+    if (!sc) return;
+    const begin = () => {
+      if (scored.current || !sc.running || !tl.current) return;
+      scored.current = true;
+      sc.play(beats.current!, tl.current.time());
+      setSound('on');
+    };
+    sc.ctx.addEventListener('statechange', begin);
+    void sc.resume().then(begin);
+    window.setTimeout(() => {
+      if (!sc.running) setSound('blocked');
+    }, 350);
+  }
+
+  function toggleSound() {
+    if (sound === 'on') {
+      setSoundPreferred(false);
+      score.current?.silence();
+      score.current?.end(0.2);
+      score.current = null;
+      scored.current = false;
+      setSound('off');
+    } else {
+      setSoundPreferred(true);
+      score.current?.resume();
+      if (!score.current) startScore();
+    }
+  }
+
   function skip() {
     const t = tl.current;
     if (!t) return;
     const out = t.labels.out ?? 0;
-    if (t.time() < out) t.seek(out);
+    if (t.time() < out) {
+      t.seek(out);
+      if (scored.current) score.current?.skipToOut();
+    }
     t.timeScale(1.8);
   }
 
@@ -201,7 +266,18 @@ export function FilmIntro({ length = 'full', title, tagline = 'Intelligence beyo
       <div data-bar="top" className="absolute inset-x-0 top-0 h-[11vh] bg-black" aria-hidden />
       <div data-bar="bottom" className="absolute inset-x-0 bottom-0 h-[11vh] bg-black" aria-hidden />
 
-      <div data-ui className="absolute bottom-[3.5vh] right-5 md:right-10">
+      <div data-ui className="absolute bottom-[3.5vh] right-5 flex items-center gap-2 md:right-10">
+        <button
+          type="button"
+          onClick={toggleSound}
+          aria-pressed={sound === 'on'}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm backdrop-blur transition-colors ${
+            sound === 'on' ? 'border-white/20 bg-white/5 text-white/80 hover:text-white' : 'animate-pulse border-teal-300/50 bg-teal-300/10 text-teal-100'
+          }`}
+        >
+          {sound === 'on' ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}
+          {sound === 'on' ? 'Sound off' : 'Sound on'}
+        </button>
         <button
           type="button"
           onClick={skip}
