@@ -52,8 +52,81 @@ export function useScrollStory(root: RefObject<HTMLElement | null>) {
         });
       });
 
+      // The film frame's slate follows the scene on screen.
+      el.querySelectorAll<HTMLElement>('[data-scene-name]').forEach((section) => {
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top 50%',
+          end: 'bottom 50%',
+          onToggle(self) {
+            if (self.isActive)
+              window.dispatchEvent(
+                new CustomEvent('kurova:scene', { detail: { name: section.dataset.sceneName, tone: section.dataset.sceneTone ?? '242 166 90' } }),
+              );
+          },
+        });
+      });
+
       if (reduced) return;
       html.classList.add('motion-ready');
+
+      // Every scene is a camera move: it arrives from depth, sharpens, and
+      // passes the lens on the way out.
+      el.querySelectorAll<HTMLElement>('[data-shot]').forEach((shot) => {
+        const section = shot.closest('section') ?? shot;
+        gsap.fromTo(
+          shot,
+          { scale: 0.9, opacity: 0.25, filter: 'blur(8px)', transformOrigin: '50% 30%' },
+          {
+            scale: 1,
+            opacity: 1,
+            filter: 'blur(0px)',
+            ease: 'power2.out',
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 30%', scrub: 0.5 },
+          },
+        );
+        gsap.fromTo(
+          shot,
+          { scale: 1, opacity: 1, filter: 'blur(0px)' },
+          {
+            scale: 1.05,
+            opacity: 0.2,
+            filter: 'blur(6px)',
+            ease: 'power2.in',
+            immediateRender: false,
+            scrollTrigger: { trigger: section, start: 'bottom 40%', end: 'bottom top', scrub: 0.5 },
+          },
+        );
+      });
+
+      // Steps take the spotlight one at a time.
+      el.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((list) => {
+        Array.from(list.children).forEach((item) => {
+          item.classList.add('spot-dim');
+          ScrollTrigger.create({
+            trigger: item,
+            start: 'top 65%',
+            end: 'bottom 35%',
+            toggleClass: { targets: item, className: 'spot-lit' },
+          });
+        });
+      });
+
+      // Columns track in from the right, one after another.
+      el.querySelectorAll<HTMLElement>('[data-track]').forEach((row) => {
+        gsap.fromTo(
+          Array.from(row.children),
+          { xPercent: 35, opacity: 0, filter: 'blur(6px)' },
+          {
+            xPercent: 0,
+            opacity: 1,
+            filter: 'blur(0px)',
+            stagger: 0.18,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: row, start: 'top 90%', end: 'top 35%', scrub: 0.6 },
+          },
+        );
+      });
 
       // Hero: the single orchestrated load sequence. It waits for the opening
       // film, if one is playing, so the title lands as the film hands over.

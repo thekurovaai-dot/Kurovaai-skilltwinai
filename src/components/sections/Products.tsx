@@ -10,8 +10,8 @@ export function Products() {
   const live = products.filter((p) => p.status === 'live');
 
   return (
-    <section id="products" data-stage="2" className="relative py-28 md:py-40">
-      <div className="container-k">
+    <section id="products" data-stage="2" data-scene-name="What we build" data-scene-tone="167 139 250" className="relative py-28 md:py-40">
+      <div data-shot className="container-k">
         <div className="max-w-3xl">
           <h2 data-split className="font-display text-[clamp(2.2rem,5vw,4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
             <SplitWords text="Our products" />

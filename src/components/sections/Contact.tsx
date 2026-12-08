@@ -59,8 +59,8 @@ export function Contact() {
   };
 
   return (
-    <section id="contact" data-stage="6" className="relative py-28 md:py-40">
-      <div className="container-k grid gap-14 lg:grid-cols-12">
+    <section id="contact" data-stage="6" data-scene-name="Your move" data-scene-tone="52 211 153" className="relative py-28 md:py-40">
+      <div data-shot className="container-k grid gap-14 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <h2 data-split className="font-display text-[clamp(2.2rem,5vw,4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
             <SplitWords text="Talk to us" />

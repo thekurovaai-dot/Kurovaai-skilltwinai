@@ -33,13 +33,13 @@ const solutions = [
 
 export function Solutions() {
   return (
-    <section id="solutions" data-stage="4" className="relative py-28 md:py-36">
-      <div className="container-k">
+    <section id="solutions" data-stage="4" data-scene-name="Where it matters" data-scene-tone="56 189 248" className="relative py-28 md:py-36">
+      <div data-shot className="container-k">
         <h2 data-split className="max-w-3xl font-display text-[clamp(2.2rem,5vw,4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
           <SplitWords text="Built for the moments that shape a career." />
         </h2>
 
-        <div className="mt-16 grid gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3" data-reveal-group>
+        <div className="mt-16 grid gap-px overflow-hidden rounded-lg border border-line bg-line md:grid-cols-3" data-track>
           {solutions.map((s) => (
             <div key={s.verb} className="flex flex-col bg-void/85 p-8 backdrop-blur-sm md:p-10">
               <p className="font-display text-5xl font-semibold tracking-[-0.04em] text-white/15 md:text-6xl">{s.verb}</p>

@@ -29,8 +29,8 @@ const illustration = [
 
 export function SkillTwinShowcase() {
   return (
-    <section id="skilltwin" data-stage="3" className="relative py-28 md:py-40">
-      <div className="container-k grid gap-16 lg:grid-cols-12">
+    <section id="skilltwin" data-stage="3" data-scene-name="Meet your twin" data-scene-tone="242 166 90" className="relative py-28 md:py-40">
+      <div data-shot className="container-k grid gap-16 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-32">
             <h2 data-split className="font-display text-[clamp(2.2rem,5vw,4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
@@ -70,7 +70,7 @@ export function SkillTwinShowcase() {
         </div>
 
         <div className="lg:col-span-6 lg:col-start-7">
-          <ol className="relative space-y-16 border-l border-line pl-8 md:pl-12" data-reveal-group>
+          <ol className="relative space-y-16 border-l border-line pl-8 md:pl-12" data-spotlight>
             {steps.map((s, i) => (
               <li key={s.title} className="relative">
                 <span className="absolute -left-[calc(2rem+0.5px)] top-1 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border border-ember/60 bg-void font-display text-sm text-ember md:-left-[calc(3rem+0.5px)]">

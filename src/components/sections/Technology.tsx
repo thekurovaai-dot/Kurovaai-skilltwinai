@@ -42,8 +42,8 @@ export function Technology() {
   const current = disciplines[active]!;
 
   return (
-    <section id="technology" data-stage="4" className="relative py-28 md:py-36">
-      <div className="container-k">
+    <section id="technology" data-stage="4" data-scene-name="How it works" data-scene-tone="124 92 230" className="relative py-28 md:py-36">
+      <div data-shot className="container-k">
         <div className="max-w-3xl">
           <h2 data-split className="font-display text-[clamp(2.2rem,5vw,4rem)] font-medium leading-[1.02] tracking-[-0.03em]">
             <SplitWords text="How we build" />

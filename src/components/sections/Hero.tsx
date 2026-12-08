@@ -5,7 +5,7 @@ import { SplitWords } from '@/components/ui/SplitWords';
 
 export function Hero() {
   return (
-    <section id="top" data-stage="0" data-hero className="relative flex min-h-[100svh] flex-col justify-end pb-14 pt-28 md:justify-center md:pb-24">
+    <section id="top" data-stage="0" data-scene-name="Opening" data-scene-tone="242 166 90" data-hero className="relative flex min-h-[100svh] flex-col justify-end pb-14 pt-28 md:justify-center md:pb-24">
       <div className="container-k relative">
         <h1
           className="font-display text-[clamp(3.1rem,12.5vw,10.5rem)] font-semibold uppercase leading-[0.86] tracking-[-0.045em] text-ink"
